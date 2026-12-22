@@ -1,4 +1,4 @@
-# 🦊 VerySmart 狐狸骰子
+# 🦊 VerySmart
 
 ## ▶️ 線上玩：https://alex8361.github.io/very-smart/
 
