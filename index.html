@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>絕頂聰明 That's Pretty Clever</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --bg:#14161c; --panel:#1f232e; --panel2:#262c3a; --text:#f2f3f7; --muted:#a7adbb;
+  --yellow:#f5c518; --blue:#3d8bfd; --green:#35c759; --orange:#ff8a1e; --purple:#a259e6; --white:#f5f5f0;
+  --accent:#ffd60a; --danger:#ff5a5a; --radius:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--panel2);color:var(--text)}
+button:hover{filter:brightness(1.15)} button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#191a00;font-weight:700}
+button.ghost{background:transparent;border:1px solid #3a4152}
+input,select{font:inherit;background:#12141a;color:var(--text);border:1px solid #3a4152;border-radius:10px;padding:9px 11px;min-width:0}
+h1{font-size:clamp(28px,6vw,44px);margin:6px 0 2px;letter-spacing:.02em}
+h1 .fox{color:var(--orange)}
+.sub{color:var(--muted);margin:0 0 18px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 14px 48px}
+.card{background:var(--panel);border:1px solid #2d3342;border-radius:var(--radius);padding:16px;margin:14px 0}
+.card h2{margin:0 0 10px;font-size:19px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seatrow{display:grid;grid-template-columns:52px 1fr 190px;gap:10px;align-items:center;margin:8px 0}
+@media(max-width:560px){.seatrow{grid-template-columns:44px 1fr}.seatrow select{grid-column:2}}
+.countbtns button.on{background:var(--accent);color:#191a00;font-weight:700}
+.hint{color:var(--muted);font-size:14px;line-height:1.55}
+.code{font-size:34px;font-weight:800;letter-spacing:.18em;color:var(--accent)}
+.hidden{display:none!important}
+/* game layout */
+.topbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+.status{font-size:17px;font-weight:700;line-height:1.45}
+.status .who{color:var(--accent)}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.pchip{background:var(--panel);border:2px solid #2d3342;border-radius:12px;padding:9px 11px;text-align:left;width:100%}
+.pchip.actor{border-color:var(--accent)}
+.pchip.viewing{background:var(--panel2)}
+.pchip .nm{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pchip .meta{color:var(--muted);font-size:13px;margin-top:2px;line-height:1.5}
+.pchip .score{color:var(--accent);font-weight:800}
+.layout{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.dicezone h3{margin:12px 0 7px;font-size:15px;color:var(--muted);font-weight:700}
+.dicezone h3:first-child{margin-top:0}
+.dicerow{display:flex;gap:9px;flex-wrap:wrap;min-height:58px;align-items:center}
+.die{width:56px;height:56px;border-radius:13px;display:grid;place-items:center;font-size:27px;font-weight:900;color:#151515;
+  border:3px solid rgba(255,255,255,.25);box-shadow:0 3px 8px rgba(0,0,0,.45);position:relative;padding:0}
+.die small{position:absolute;bottom:2px;font-size:10px;font-weight:800;letter-spacing:.08em}
+.die.yellow{background:var(--yellow)} .die.blue{background:var(--blue);color:#fff}
+.die.green{background:var(--green)} .die.orange{background:var(--orange)}
+.die.purple{background:var(--purple);color:#fff} .die.white{background:var(--white)}
+.die.pickable{cursor:pointer;outline:3px solid transparent}
+.die.pickable:hover{transform:translateY(-2px)}
+.die.selected{outline:3px solid #fff;transform:translateY(-3px)}
+.die.dim{opacity:.45}
+.die.unusable{filter:grayscale(.55);opacity:.75}
+.platter{background:radial-gradient(ellipse at center,#4a4f5c,#2a2e38 72%);border-radius:50%/38%;padding:14px 20px;border:2px solid #565d6d}
+.empty{color:var(--muted);font-size:14px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.placebtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.placebtns button{border:2px solid #3a4152;font-weight:700}
+.banner{background:#33300f;border:1px solid var(--accent);border-radius:12px;padding:11px 13px;margin:10px 0;line-height:1.55}
+.log{max-height:190px;overflow:auto;font-size:13.5px;color:var(--muted);line-height:1.65}
+.log div b{color:var(--text)}
+/* scoresheet */
+.sheet{background:#101216;border:1px solid #2d3342;border-radius:var(--radius);padding:13px}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.grids{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.grids{grid-template-columns:1fr}}
+.area{border-radius:12px;padding:10px;border:2px solid}
+.area.yellow{border-color:var(--yellow);background:rgba(245,197,24,.07)}
+.area.blue{border-color:var(--blue);background:rgba(61,139,253,.08)}
+.area.green{border-color:var(--green);background:rgba(53,199,89,.07);margin-top:12px}
+.area.orange{border-color:var(--orange);background:rgba(255,138,30,.07);margin-top:12px}
+.area.purple{border-color:var(--purple);background:rgba(162,89,230,.08);margin-top:12px}
+.area .ahead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.area .aname{font-weight:900}
+.area .ascore{color:var(--accent);font-weight:800;font-size:14px}
+.cells{display:grid;gap:5px}
+.cells.y{grid-template-columns:repeat(4,1fr) 34px}
+.cells.b{grid-template-columns:repeat(4,1fr) 34px}
+.cells.line{grid-template-columns:repeat(11,1fr)}
+@media(max-width:560px){.cells.line{grid-template-columns:repeat(11,minmax(26px,1fr));gap:3px}}
+.cell{background:#f4f5f7;color:#222;border-radius:8px;min-height:40px;display:grid;place-items:center;font-weight:800;font-size:16px;position:relative;padding:2px 0;text-align:center}
+.cells.line .cell{min-height:42px;font-size:14px}
+.cell small{display:block;font-size:9.5px;font-weight:700;color:#666;line-height:1.1}
+.cell.marked{background:#3a3f4c;color:#cfd3dd}
+.cell.marked::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:25px;color:#ffdf4d;font-weight:900}
+.cell.prex{background:#3a3f4c;color:#111}
+.cell.filled{background:#3a3f4c;color:#fff}
+.cell.next{outline:2px dashed rgba(255,255,255,.55);outline-offset:-4px}
+.cell.legal{cursor:pointer;outline:3px solid #fff;box-shadow:0 0 0 2px var(--accent),0 0 14px rgba(255,214,10,.65)}
+.cell.legal:hover{transform:scale(1.06)}
+.bonusicon{display:grid;place-items:center;font-size:13px;font-weight:900;border-radius:8px;min-height:40px;color:#151515;padding:2px;text-align:center}
+.bonusicon.done{opacity:.32;filter:grayscale(.7)}
+.bi-yellow{background:var(--yellow)} .bi-blue{background:var(--blue);color:#fff}
+.bi-green{background:var(--green)} .bi-orange{background:var(--orange)}
+.bi-purple{background:var(--purple);color:#fff} .bi-black{background:#222;color:#fff;border:1px solid #666}
+.bi-fox{background:transparent;font-size:21px}
+.colscores{display:grid;grid-template-columns:repeat(4,1fr) 34px;gap:5px;margin-top:5px;text-align:center;font-weight:900;color:var(--yellow)}
+.colscores span.got{color:#191a00;background:var(--yellow);border-radius:7px}
+.scale{font-size:11.5px;color:var(--muted);margin-bottom:7px;line-height:1.5}
+.scale b{color:var(--text)}
+details.rules{margin-top:14px;background:var(--panel);border:1px solid #2d3342;border-radius:var(--radius);padding:13px 16px;line-height:1.7;font-size:14.5px}
+details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
+.final table{border-collapse:collapse;width:100%;margin-top:10px}
+.final th,.final td{padding:7px 8px;border-bottom:1px solid #333a4a;text-align:center}
+.final th:first-child,.final td:first-child{text-align:left}
+.final tr.win td{color:var(--accent);font-weight:800}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000d;border:1px solid var(--accent);
+  padding:11px 18px;border-radius:12px;z-index:50;max-width:92vw;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="fox">🦊</span> 絕頂聰明</h1>
+  <p class="sub">That's Pretty Clever · 1–4 人 · 真人（本機／線上）與電腦玩家可自由混搭</p>
+
+  <!-- LOBBY -->
+  <div id="lobby">
+    <div class="card">
+      <h2>🎲 本機開局（真人輪流用同一台裝置，或跟電腦打）</h2>
+      <div class="row countbtns" id="localCount"></div>
+      <div id="localSeats"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="btnLocalStart">開始遊戲</button>
+        <span class="hint">1 人是單人模式（6 輪，自己輪流當行動／其他玩家）；2 人 6 輪、3 人 5 輪、4 人 4 輪。</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🌐 線上真人房間（不同裝置，各玩各的）</h2>
+      <p class="hint">開房的人當房主，設定每個座位是線上真人、電腦，還是房主這台裝置上的真人；把房間代碼或邀請連結給朋友，他們在下方加入即可。</p>
+      <div class="row countbtns" id="onlineCount"></div>
+      <div id="onlineSeats"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="btnCreateRoom">建立房間</button>
+        <span class="hint" id="createHint"></span>
+      </div>
+      <div id="roomBox" class="hidden" style="margin-top:14px">
+        <div class="hint">房間代碼（給朋友）</div>
+        <div class="code" id="roomCode"></div>
+        <div class="row" style="margin:8px 0">
+          <input id="inviteLink" readonly style="flex:1;min-width:220px">
+          <button id="btnCopyLink">複製邀請連結</button>
+        </div>
+        <div id="roomSeats" class="hint"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="btnHostStart" disabled>開始遊戲</button>
+          <button id="btnHostStartBots">空位改電腦並開始</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🚪 加入朋友的房間</h2>
+      <div class="row">
+        <input id="joinName" placeholder="你的名字" maxlength="12" style="width:150px">
+        <input id="joinCode" placeholder="房間代碼" maxlength="8" style="width:140px;text-transform:uppercase">
+        <button class="primary" id="btnJoin">加入</button>
+        <span class="hint" id="joinHint"></span>
+      </div>
+      <div id="guestBox" class="hidden" style="margin-top:12px">
+        <div class="hint" id="guestStatus"></div>
+        <div id="guestSeats" class="hint" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="hidden">
+    <div class="topbar">
+      <div class="status" id="status"></div>
+      <div class="row">
+        <span class="hint" id="roomTag"></span>
+        <button class="ghost" id="btnLeave">離開／重開</button>
+      </div>
+    </div>
+    <div class="players" id="players"></div>
+    <div id="banner"></div>
+    <div class="layout">
+      <div class="card dicezone" style="margin:0">
+        <h3 id="poolTitle">🎲 本次擲骰</h3>
+        <div class="dicerow" id="pool"></div>
+        <h3>🍽️ 銀盤（比所選骰子小的骰子，其他玩家可選）</h3>
+        <div class="dicerow platter" id="platter"></div>
+        <h3>📌 行動玩家已選</h3>
+        <div class="dicerow" id="taken"></div>
+        <div class="actions" id="actions"></div>
+        <div class="placebtns" id="placeBtns"></div>
+        <h3 style="margin-top:16px">📜 紀錄</h3>
+        <div class="log" id="log"></div>
+      </div>
+      <div class="sheet" id="sheet"></div>
+    </div>
+    <div id="finalBox"></div>
+  </div>
+
+  <details class="rules">
+    <summary>📖 玩法速覽（點開）</summary>
+    <p><b>流程：</b>行動玩家擲 6 顆骰，選 1 顆填入對應顏色區；點數比它小的骰子放到銀盤。剩下的骰子再擲、再選，共選 3 顆（選太大可能提早沒骰可擲）。之後每位其他玩家從銀盤選 1 顆填（可多人選同一顆）。每人都當過行動玩家＝一輪。每輪開始有獎勵：第 1、3 輪重擲一次，第 2 輪 +1 額外骰，第 4 輪黑 X 或黑 6 二選一。</p>
+    <p><b>黃色：</b>在相同數字格打 X（每數字兩格）；直行全滿得下方星星分（10／14／16／20），橫列與斜線完成有獎勵。</p>
+    <p><b>藍色：</b>藍骰＋白骰的總和打 X（不論兩顆骰在哪）；依 X 的數量計分（1、2、4、7、11、16、22、29、37、46、56），連線有獎勵。</p>
+    <p><b>綠色：</b>由左到右，骰子點數須達到格子門檻（≥1、≥2…≥6）；依最後一格上方星星計分（最高 66）。</p>
+    <p><b>橘色：</b>由左到右填點數，×2／×3 格乘倍；總和計分。</p>
+    <p><b>紫色：</b>由左到右，每格須比前一格大；填了 6 之後下一格可任意；總和計分。</p>
+    <p><b>白色骰</b>是萬用色，可填任何區（填藍色時與藍骰相加）。<b>X 獎勵</b>立刻在對應顏色區打 X（黃／藍任選一格、綠色填下一格）；<b>數字獎勵</b>立刻把指定數字填入橘／紫下一格；獎勵可以連鎖。<b>狐狸 🦊</b>每隻在結算時等於你最低分那區的分數（有一區 0 分，狐狸就沒價值）。</p>
+    <p><b>重擲</b>（可儲存）：行動玩家擲骰後可消耗一個，把本次全部骰子重擲。<b>+1 額外骰</b>（可儲存）：一回合結束時，可再選任意一顆骰填（同一回合每顆骰只能用 +1 選一次，可用多次 +1）。</p>
+    <p><b>單人模式：</b>6 輪，每輪先當行動玩家，再當其他玩家（擲 6 顆、最小的 3 顆上銀盤，選 1 顆）。</p>
+  </details>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+/* ================= 遊戲引擎（純邏輯，可在 Node 模擬測試） ================= */
+const COLORS = ["white","yellow","blue","green","orange","purple"];
+const COLOR_ZH = {white:"白",yellow:"黃",blue:"藍",green:"綠",orange:"橘",purple:"紫"};
+const YELLOW_GRID = [[3,6,5,null],[2,1,null,5],[1,null,2,4],[null,3,4,6]];
+const YELLOW_COL_SCORE = [10,14,16,20];
+const BLUE_SCALE = [0,1,2,4,7,11,16,22,29,37,46,56];
+const GREEN_MIN = [1,2,3,4,5,1,2,3,4,5,6];
+const GREEN_SCALE = [0,1,3,6,10,15,21,28,36,45,55,66];
+const ORANGE_MULT = [1,1,1,2,1,1,2,1,2,1,3];
+const BONUS = {
+  xBlue:{type:"x",color:"blue"}, xYellow:{type:"x",color:"yellow"}, xGreen:{type:"x",color:"green"},
+  orange4:{type:"num",color:"orange",value:4}, orange5:{type:"num",color:"orange",value:5},
+  orange6:{type:"num",color:"orange",value:6}, purple6:{type:"num",color:"purple",value:6},
+  fox:{type:"fox"}, reroll:{type:"reroll"}, plus:{type:"plus"}
+};
+const YELLOW_ROW_BONUS = [BONUS.xBlue, BONUS.orange4, BONUS.xGreen, BONUS.fox];
+const BLUE_ROWS = [[2,3,4],[5,6,7,8],[9,10,11,12]];
+const BLUE_ROW_BONUS = [BONUS.orange5, BONUS.xYellow, BONUS.fox];
+const BLUE_COLS = [[5,9],[2,6,10],[3,7,11],[4,8,12]];
+const BLUE_COL_BONUS = [BONUS.reroll, BONUS.xGreen, BONUS.purple6, BONUS.plus];
+const GREEN_BONUS = {3:BONUS.plus, 5:BONUS.xBlue, 6:BONUS.fox, 8:BONUS.purple6, 9:BONUS.reroll};
+const ORANGE_BONUS = {2:BONUS.reroll, 4:BONUS.xYellow, 5:BONUS.plus, 7:BONUS.fox, 9:BONUS.purple6};
+const PURPLE_BONUS = {2:BONUS.reroll, 3:BONUS.xBlue, 4:BONUS.plus, 5:BONUS.xYellow, 6:BONUS.fox,
+                      7:BONUS.reroll, 8:BONUS.xGreen, 9:BONUS.orange6, 10:BONUS.plus};
+const ROUND_BONUS = {1:BONUS.reroll, 2:BONUS.plus, 3:BONUS.reroll, 4:{type:"black"}};
+
+function emptySheet(){
+  return {
+    yellow: YELLOW_GRID.map(row=>row.map(v=>v===null)),
+    blue: {}, green: 0, orange: [], purple: [],
+    yRows:[false,false,false,false], yDiag:false,
+    bRows:[false,false,false], bCols:[false,false,false,false]
+  };
+}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function rollDie(rng){ return 1+Math.floor((rng||Math.random)()*6); }
+
+function areaScores(sheet, foxes){
+  let yellow=0;
+  for(let c=0;c<4;c++) if(sheet.yellow.every(row=>row[c])) yellow+=YELLOW_COL_SCORE[c];
+  const blueCount = Object.keys(sheet.blue).length;
+  const blue = BLUE_SCALE[blueCount]||56;
+  const green = GREEN_SCALE[sheet.green]||66;
+  const orange = sheet.orange.reduce((a,b)=>a+b,0);
+  const purple = sheet.purple.reduce((a,b)=>a+b,0);
+  const areas = {yellow,blue,green,orange,purple};
+  const min = Math.min(yellow,blue,green,orange,purple);
+  const foxPts = (foxes||0)*min;
+  return {...areas, blueCount, min, foxPts, total: yellow+blue+green+orange+purple+foxPts};
+}
+
+function purpleLegal(sheet, value){
+  if(sheet.purple.length>=11) return false;
+  if(sheet.purple.length===0) return true;
+  const prev = sheet.purple[sheet.purple.length-1];
+  return prev===6 || value>prev;
+}
+/* 一顆骰子目前所有合法填法。dice = 六顆骰目前點數（藍色要用藍+白） */
+function legalPlacements(sheet, dieColor, dice){
+  const out=[]; const v=dice[dieColor];
+  if(dieColor==="yellow"||dieColor==="white"){
+    for(let r=0;r<4;r++) for(let c=0;c<4;c++)
+      if(YELLOW_GRID[r][c]===v && !sheet.yellow[r][c])
+        out.push({area:"yellow",r,c,value:v,label:"黃色 "+v});
+  }
+  if(dieColor==="blue"||dieColor==="white"){
+    const sum=dice.blue+dice.white;
+    if(!sheet.blue[sum]) out.push({area:"blue",sum,value:sum,label:"藍色 "+sum+"（藍"+dice.blue+"+白"+dice.white+"）"});
+  }
+  if(dieColor==="green"||dieColor==="white"){
+    if(sheet.green<11 && v>=GREEN_MIN[sheet.green])
+      out.push({area:"green",value:v,label:"綠色 ≥"+GREEN_MIN[sheet.green]});
+  }
+  if(dieColor==="orange"||dieColor==="white"){
+    if(sheet.orange.length<11){
+      const m=ORANGE_MULT[sheet.orange.length];
+      out.push({area:"orange",value:v,label:"橘色 "+(m>1?v+"×"+m+"="+(v*m):v)});
+    }
+  }
+  if(dieColor==="purple"||dieColor==="white"){
+    if(purpleLegal(sheet,v)) out.push({area:"purple",value:v,label:"紫色 "+v});
+  }
+  return out;
+}
+function bonusLabel(b){
+  if(b.type==="x") return COLOR_ZH[b.color]+"色 X 獎勵";
+  if(b.type==="num") return COLOR_ZH[b.color]+"色 "+b.value+" 獎勵";
+  if(b.type==="fox") return "狐狸 🦊";
+  if(b.type==="reroll") return "重擲";
+  if(b.type==="plus") return "+1 額外骰";
+  if(b.type==="black") return "黑 X 或黑 6";
+  if(b.type==="blackX") return "黑 X（選黃／藍／綠）";
+  if(b.type==="black6") return "黑 6（選橘／紫）";
+  return b.type;
+}
+function logMsg(state,msg){ state.log.push(msg); if(state.log.length>120) state.log.splice(0,state.log.length-120); }
+function enqueueBonus(state, pi, bonus, why){
+  state.pending.push({player:pi, bonus:clone(bonus)});
+  logMsg(state, "<b>"+state.players[pi].name+"</b> 獲得獎勵："+bonusLabel(bonus)+(why?"（"+why+"）":""));
+}
+/* 實際劃記一格，並把觸發的獎勵排入佇列 */
+function applyMark(state, pi, p){
+  const s=state.players[pi].sheet;
+  if(p.area==="yellow"){
+    s.yellow[p.r][p.c]=true;
+    if(s.yellow[p.r].every(x=>x) && !s.yRows[p.r]){ s.yRows[p.r]=true; enqueueBonus(state,pi,YELLOW_ROW_BONUS[p.r],"黃色第"+(p.r+1)+"列完成"); }
+    if(!s.yDiag && [0,1,2,3].every(i=>s.yellow[i][i])){ s.yDiag=true; enqueueBonus(state,pi,BONUS.plus,"黃色斜線完成"); }
+  }else if(p.area==="blue"){
+    s.blue[p.sum]=true;
+    BLUE_ROWS.forEach((row,i)=>{ if(!s.bRows[i] && row.every(n=>s.blue[n])){ s.bRows[i]=true; enqueueBonus(state,pi,BLUE_ROW_BONUS[i],"藍色第"+(i+1)+"列完成"); }});
+    BLUE_COLS.forEach((col,i)=>{ if(!s.bCols[i] && col.every(n=>s.blue[n])){ s.bCols[i]=true; enqueueBonus(state,pi,BLUE_COL_BONUS[i],"藍色第"+(i+1)+"行完成"); }});
+  }else if(p.area==="green"){
+    const idx=s.green; s.green++;
+    if(GREEN_BONUS[idx]) enqueueBonus(state,pi,GREEN_BONUS[idx],"綠色第"+(idx+1)+"格");
+  }else if(p.area==="orange"){
+    const idx=s.orange.length; s.orange.push(p.value*ORANGE_MULT[idx]);
+    if(ORANGE_BONUS[idx]) enqueueBonus(state,pi,ORANGE_BONUS[idx],"橘色第"+(idx+1)+"格");
+  }else if(p.area==="purple"){
+    const idx=s.purple.length; s.purple.push(p.value);
+    if(PURPLE_BONUS[idx]) enqueueBonus(state,pi,PURPLE_BONUS[idx],"紫色第"+(idx+1)+"格");
+  }
+}
+/* 處理獎勵佇列中可自動執行的；需要玩家選擇時停下。advance=false 時不推進流程（AI 模擬用） */
+function processPending(state, advance=true){
+  while(state.pending.length){
+    const head=state.pending[0], pi=head.player, b=head.bonus, pl=state.players[pi], s=pl.sheet;
+    if(b.type==="fox"){ pl.foxes++; state.pending.shift(); }
+    else if(b.type==="reroll"){ pl.rerolls++; state.pending.shift(); }
+    else if(b.type==="plus"){ pl.plusOnes++; state.pending.shift(); }
+    else if(b.type==="x" && b.color==="green"){
+      state.pending.shift();
+      if(s.green<11) applyMark(state,pi,{area:"green",value:0});
+      else logMsg(state,"<b>"+pl.name+"</b> 的綠色 X 獎勵無格可填，作廢");
+    }
+    else if(b.type==="num"){
+      state.pending.shift();
+      if(b.color==="orange" && s.orange.length<11) applyMark(state,pi,{area:"orange",value:b.value});
+      else if(b.color==="purple" && purpleLegal(s,b.value)) applyMark(state,pi,{area:"purple",value:b.value});
+      else logMsg(state,"<b>"+pl.name+"</b> 的"+bonusLabel(b)+"無法填入，作廢");
+    }
+    else if(b.type==="x" && (b.color==="yellow"||b.color==="blue")){
+      const has = b.color==="yellow"
+        ? s.yellow.some((row,r)=>row.some((m,c)=>!m&&YELLOW_GRID[r][c]!==null))
+        : [2,3,4,5,6,7,8,9,10,11,12].some(n=>!s.blue[n]);
+      if(!has){ state.pending.shift(); logMsg(state,"<b>"+pl.name+"</b> 的"+bonusLabel(b)+"無格可填，作廢"); }
+      else break;
+    }
+    else break; /* black / blackX / black6 需要選擇 */
+  }
+  if(advance && !state.pending.length && state.phase==="bonus"){
+    const next=state.afterBonus; state.afterBonus=null;
+    advanceFlow(state,next);
+  }
+}
+function enterBonusPhase(state, afterBonus){
+  state.phase="bonus"; state.afterBonus=afterBonus;
+  processPending(state,true);
+}
+
+/* ================= 流程 ================= */
+function newGame(playerConfigs, rng){
+  const n=playerConfigs.length;
+  const state={
+    players: playerConfigs.map(c=>({name:String(c.name).replace(/[<>&"']/g,'').slice(0,16)||'玩家', type:c.type, difficulty:c.difficulty||"normal",
+      sheet:emptySheet(), foxes:0, rerolls:0, plusOnes:0})),
+    round:1, totalRounds: n===4?4 : n===3?5 : 6,
+    activeIdx:0, turnInRound:0, soloPhase:"active",
+    phase:"bonus", afterBonus:"startTurn", pending:[],
+    dice:{white:1,yellow:1,blue:1,green:1,orange:1,purple:1},
+    pool:[], platter:[], taken:[], rollCount:0,
+    passiveQueue:[], extraQueue:[], extraUsed:{},
+    log:[], finished:false, rngSeed: rng?1:0
+  };
+  logMsg(state,"遊戲開始："+n+" 人，共 "+state.totalRounds+" 輪");
+  startRound(state,rng);
+  return state;
+}
+function startRound(state,rng){
+  logMsg(state,"—— 第 "+state.round+" 輪 ——");
+  const b=ROUND_BONUS[state.round];
+  if(b) state.players.forEach((_,i)=>enqueueBonus(state,i,b,"第"+state.round+"輪開始"));
+  state.phase="bonus"; state.afterBonus="startTurn";
+  processPending(state,true);
+  if(state.phase==="bonus" && !state.pending.length) startTurn(state,rng);
+}
+function rollPool(state,rng){ state.pool.forEach(c=>state.dice[c]=rollDie(rng)); }
+function startTurn(state,rng){
+  state.soloPhase="active";
+  state.pool=[...COLORS]; state.platter=[]; state.taken=[]; state.extraUsed={};
+  state.rollCount=1; rollPool(state,rng);
+  state.phase="activePick";
+  logMsg(state,"<b>"+state.players[state.activeIdx].name+"</b> 是行動玩家，擲出 "+state.pool.map(c=>COLOR_ZH[c]+state.dice[c]).join("、"));
+}
+function startSoloPassive(state,rng){
+  state.soloPhase="passive";
+  state.pool=[]; state.taken=[]; state.extraUsed={};
+  COLORS.forEach(c=>state.dice[c]=rollDie(rng));
+  const shuffled=[...COLORS].sort(()=> (rng||Math.random)()-0.5);
+  state.platter=shuffled.slice().sort((a,b)=>state.dice[a]-state.dice[b]).slice(0,3);
+  state.passiveQueue=[0];
+  state.phase="passivePick";
+  logMsg(state,"單人其他玩家階段：擲出 "+COLORS.map(c=>COLOR_ZH[c]+state.dice[c]).join("、")+"，最小 3 顆上銀盤");
+}
+function currentActor(state){
+  if(state.finished) return null;
+  if(state.phase==="bonus") return state.pending.length?state.pending[0].player:null;
+  if(state.phase==="activePick") return state.activeIdx;
+  if(state.phase==="passivePick") return state.passiveQueue[0];
+  if(state.phase==="extra") return state.extraQueue[0];
+  return null;
+}
+/* 其他玩家可選的骰子：銀盤優先；銀盤全不能填時才能選行動玩家已選的骰子 */
+function passiveDiceOptions(state, pi){
+  const sheet=state.players[pi].sheet;
+  const usable=state.platter.filter(c=>legalPlacements(sheet,c,state.dice).length);
+  if(usable.length) return {dice:state.platter, fromTaken:false};
+  const takenUsable=state.taken.filter(c=>legalPlacements(sheet,c,state.dice).length);
+  if(takenUsable.length) return {dice:state.taken, fromTaken:true};
+  return {dice:[], fromTaken:false};
+}
+function extraDiceOptions(state, pi){
+  const used=state.extraUsed[pi]||[];
+  return COLORS.filter(c=>!used.includes(c) && legalPlacements(state.players[pi].sheet,c,state.dice).length);
+}
+function advanceFlow(state, next, rng){
+  if(next==="startTurn"){ startTurn(state,rng); }
+  else if(next==="afterActivePick"){
+    if(state.rollCount<3 && state.pool.length){
+      state.rollCount++; rollPool(state,rng); state.phase="activePick";
+      logMsg(state,"<b>"+state.players[state.activeIdx].name+"</b> 第 "+state.rollCount+" 次擲骰："+state.pool.map(c=>COLOR_ZH[c]+state.dice[c]).join("、"));
+    }else{
+      state.platter.push(...state.pool); state.pool=[];
+      if(state.players.length===1){
+        state.extraQueue=[0]; state.phase="extra"; skipUselessExtra(state,rng);
+      }else{
+        state.passiveQueue=state.players.map((_,i)=>i).filter(i=>i!==state.activeIdx);
+        /* 依行動玩家之後的順序 */
+        state.passiveQueue.sort((a,b)=>((a-state.activeIdx+state.players.length)%state.players.length)-((b-state.activeIdx+state.players.length)%state.players.length));
+        state.phase="passivePick";
+        logMsg(state,"其他玩家從銀盤選骰");
+      }
+    }
+  }
+  else if(next==="nextPassive"){
+    if(state.passiveQueue.length){ state.phase="passivePick"; }
+    else{
+      state.extraQueue=state.players.map((_,i)=>(state.activeIdx+i)%state.players.length);
+      if(state.players.length===1) state.extraQueue=[0];
+      state.phase="extra"; skipUselessExtra(state,rng);
+    }
+  }
+  else if(next==="extraAgain"){ state.phase="extra"; skipUselessExtra(state,rng); }
+  else if(next==="endTurn"){ endTurn(state,rng); }
+}
+function skipUselessExtra(state,rng){
+  while(state.extraQueue.length){
+    const pi=state.extraQueue[0];
+    if(state.players[pi].plusOnes>0 && extraDiceOptions(state,pi).length) break;
+    state.extraQueue.shift();
+  }
+  if(!state.extraQueue.length) endTurn(state,rng);
+}
+function endTurn(state,rng){
+  if(state.players.length===1){
+    if(state.soloPhase==="active"){ startSoloPassive(state,rng); return; }
+    state.round++;
+    if(state.round>state.totalRounds){ finishGame(state); return; }
+    startRound(state,rng); return;
+  }
+  state.activeIdx=(state.activeIdx+1)%state.players.length;
+  state.turnInRound++;
+  if(state.turnInRound>=state.players.length){
+    state.turnInRound=0; state.round++;
+    if(state.round>state.totalRounds){ finishGame(state); return; }
+    startRound(state,rng);
+  }else startTurn(state,rng);
+}
+function finishGame(state){
+  state.finished=true; state.phase="finished";
+  state.finalScores=state.players.map(p=>areaScores(p.sheet,p.foxes));
+  logMsg(state,"遊戲結束！");
+}
+function samePlacement(a,b){
+  return a&&b&&a.area===b.area&&a.r===b.r&&a.c===b.c&&a.sum===b.sum&&a.value===b.value;
+}
+function findLegal(sheet,die,dice,placement){
+  return legalPlacements(sheet,die,dice).find(p=>samePlacement(p,placement))||null;
+}
+/* 統一行動入口。回傳 {ok} 或 {ok:false,error}。actor 必須是目前行動者 */
+function applyAction(state, actor, action, rng){
+  if(state.finished) return {ok:false,error:"遊戲已結束"};
+  if(currentActor(state)!==actor) return {ok:false,error:"還沒輪到你"};
+  const pl=state.players[actor];
+  try{
+    if(action.type==="reroll"){
+      if(state.phase!=="activePick") return {ok:false,error:"只有行動玩家擲骰後能重擲"};
+      if(pl.rerolls<=0) return {ok:false,error:"沒有重擲可用"};
+      pl.rerolls--; rollPool(state,rng);
+      logMsg(state,"<b>"+pl.name+"</b> 使用重擲："+state.pool.map(c=>COLOR_ZH[c]+state.dice[c]).join("、"));
+    }
+    else if(action.type==="pick"){
+      if(state.phase!=="activePick") return {ok:false,error:"現在不是選骰階段"};
+      if(!state.pool.includes(action.die)) return {ok:false,error:"這顆骰子不在本次擲骰中"};
+      const legal=legalPlacements(pl.sheet,action.die,state.dice);
+      let placement=null;
+      if(action.placement){
+        placement=findLegal(pl.sheet,action.die,state.dice,action.placement);
+        if(!placement) return {ok:false,error:"這個填法不合法"};
+      }else if(legal.length) return {ok:false,error:"這顆骰子可以填，必須選擇填法"};
+      state.pool=state.pool.filter(c=>c!==action.die);
+      state.taken.push(action.die);
+      const lower=state.pool.filter(c=>state.dice[c]<state.dice[action.die]);
+      state.pool=state.pool.filter(c=>!lower.includes(c));
+      state.platter.push(...lower);
+      logMsg(state,"<b>"+pl.name+"</b> 選了"+COLOR_ZH[action.die]+"骰 "+state.dice[action.die]+
+        (placement?"，填入"+placement.label:"，無處可填不劃記")+
+        (lower.length?"；"+lower.map(c=>COLOR_ZH[c]+state.dice[c]).join("、")+" 上銀盤":""));
+      if(placement) applyMark(state,actor,placement);
+      enterBonusPhase(state,"afterActivePick");
+      /* enterBonusPhase 內的 processPending 會推進；但推進需要 rng 時用預設亂數即可 */
+    }
+    else if(action.type==="passivePick"||action.type==="skipPassive"){
+      if(state.phase!=="passivePick") return {ok:false,error:"現在不是其他玩家選骰階段"};
+      const opts=passiveDiceOptions(state,actor);
+      if(action.type==="skipPassive"){
+        if(opts.dice.length) return {ok:false,error:"銀盤有可填的骰子，必須選一顆"};
+        logMsg(state,"<b>"+pl.name+"</b> 無骰可填，跳過");
+      }else{
+        if(!opts.dice.includes(action.die)) return {ok:false,error:"只能選銀盤上的骰子（全不能填時才能選行動玩家的骰子）"};
+        const placement=findLegal(pl.sheet,action.die,state.dice,action.placement);
+        if(!placement) return {ok:false,error:"這個填法不合法"};
+        logMsg(state,"<b>"+pl.name+"</b> 從"+(opts.fromTaken?"行動玩家的骰子":"銀盤")+"選了"+COLOR_ZH[action.die]+"骰 "+state.dice[action.die]+"，填入"+placement.label);
+        applyMark(state,actor,placement);
+      }
+      state.passiveQueue.shift();
+      enterBonusPhase(state,"nextPassive");
+    }
+    else if(action.type==="usePlus"){
+      if(state.phase!=="extra") return {ok:false,error:"現在不能用 +1 額外骰"};
+      if(pl.plusOnes<=0) return {ok:false,error:"沒有 +1 可用"};
+      if((state.extraUsed[actor]||[]).includes(action.die)) return {ok:false,error:"這回合已用 +1 選過這顆骰子"};
+      const placement=findLegal(pl.sheet,action.die,state.dice,action.placement);
+      if(!placement) return {ok:false,error:"這個填法不合法"};
+      pl.plusOnes--;
+      (state.extraUsed[actor]=state.extraUsed[actor]||[]).push(action.die);
+      logMsg(state,"<b>"+pl.name+"</b> 使用 +1，選"+COLOR_ZH[action.die]+"骰 "+state.dice[action.die]+"，填入"+placement.label);
+      applyMark(state,actor,placement);
+      enterBonusPhase(state,"extraAgain");
+    }
+    else if(action.type==="passExtra"){
+      if(state.phase!=="extra") return {ok:false,error:"現在不是 +1 階段"};
+      state.extraQueue.shift();
+      state.phase="extra"; skipUselessExtra(state,rng);
+    }
+    else if(action.type==="bonusCell"){
+      if(state.phase!=="bonus"||!state.pending.length) return {ok:false,error:"現在沒有待處理的獎勵"};
+      const b=state.pending[0].bonus;
+      if(b.type!=="x"||(b.color!=="yellow"&&b.color!=="blue")) return {ok:false,error:"這個獎勵不用選格子"};
+      const p=action.placement;
+      if(!p||p.area!==b.color) return {ok:false,error:"要填在"+COLOR_ZH[b.color]+"色區"};
+      if(b.color==="yellow"&&(YELLOW_GRID[p.r][p.c]===null||pl.sheet.yellow[p.r][p.c])) return {ok:false,error:"這格不能填"};
+      if(b.color==="blue"&&pl.sheet.blue[p.sum]) return {ok:false,error:"這格已填"};
+      state.pending.shift();
+      logMsg(state,"<b>"+pl.name+"</b> 用"+COLOR_ZH[b.color]+"色 X 獎勵填了"+(b.color==="yellow"?"黃色 "+YELLOW_GRID[p.r][p.c]:"藍色 "+p.sum));
+      applyMark(state,actor,p);
+      processPending(state,true);
+    }
+    else if(action.type==="blackChoice"){
+      if(state.phase!=="bonus"||!state.pending.length||state.pending[0].bonus.type!=="black")
+        return {ok:false,error:"現在沒有黑 X／黑 6 獎勵"};
+      state.pending[0].bonus={type:action.choice==="six"?"black6":"blackX"};
+      logMsg(state,"<b>"+pl.name+"</b> 選擇"+(action.choice==="six"?"黑 6":"黑 X"));
+    }
+    else if(action.type==="blackArea"){
+      if(state.phase!=="bonus"||!state.pending.length) return {ok:false,error:"現在沒有待處理的獎勵"};
+      const b=state.pending[0].bonus;
+      if(b.type==="blackX"){
+        if(!["yellow","blue","green"].includes(action.area)) return {ok:false,error:"黑 X 只能選黃／藍／綠"};
+        state.pending[0].bonus={type:"x",color:action.area};
+        processPending(state,true);
+      }else if(b.type==="black6"){
+        if(!["orange","purple"].includes(action.area)) return {ok:false,error:"黑 6 只能選橘／紫"};
+        state.pending[0].bonus={type:"num",color:action.area,value:6};
+        processPending(state,true);
+      }else return {ok:false,error:"這個獎勵不用選區域"};
+    }
+    else return {ok:false,error:"未知行動"};
+  }catch(e){ return {ok:false,error:String(e&&e.message||e)}; }
+  return {ok:true};
+}
+
+/* ================= 電腦玩家 ================= */
+function evaluatePlayer(pl){
+  const s=pl.sheet, sc=areaScores(s,pl.foxes);
+  let v=sc.total;
+  /* 未完成直行的潛力 */
+  for(let c=0;c<4;c++){
+    const marked=s.yellow.filter(row=>row[c]).length;
+    if(marked<4) v+=YELLOW_COL_SCORE[c]*Math.pow(marked/4,2)*0.5;
+  }
+  /* 黃/藍連線差一格的獎勵潛力 */
+  s.yRows.forEach((done,r)=>{ if(!done && s.yellow[r].filter(x=>x).length===3) v+=4; });
+  if(!s.yDiag && [0,1,2,3].filter(i=>s.yellow[i][i]).length===3) v+=4;
+  BLUE_ROWS.forEach((row,i)=>{ if(!s.bRows[i] && row.filter(n=>s.blue[n]).length===row.length-1) v+=4; });
+  BLUE_COLS.forEach((col,i)=>{ if(!s.bCols[i] && col.filter(n=>s.blue[n]).length===col.length-1) v+=4; });
+  /* 綠色下一格門檻越低越容易 */
+  if(s.green<11) v+=(7-GREEN_MIN[s.green])*0.35;
+  /* 紫色目前尾數：6 之後自由、尾數小也好接 */
+  if(s.purple.length&&s.purple.length<11){
+    const last=s.purple[s.purple.length-1];
+    v+= last===6?2.2 : (6-last)*0.3;
+  }
+  /* 平衡：最低分區對狐狸的價值 */
+  v+=sc.min*(0.55+pl.foxes*0.3);
+  v+=pl.rerolls*2.2+pl.plusOnes*5.5;
+  return v;
+}
+/* 模擬一個填法（含獎勵連鎖，X 獎勵貪心選最佳格），回傳評價增量 */
+function simulatePlacement(state, pi, placement, depth){
+  depth=depth||0;
+  const before=evaluatePlayer(state.players[pi]);
+  const sim=clone(state); sim.log=[];
+  applyMark(sim,pi,placement);
+  resolvePendingGreedy(sim,pi,depth);
+  return evaluatePlayer(sim.players[pi])-before;
+}
+function resolvePendingGreedy(sim, pi, depth){
+  let guard=0;
+  while(sim.pending.length&&guard++<40){
+    const head=sim.pending[0];
+    if(head.player!==pi){ sim.pending.shift(); continue; }
+    const b=head.bonus;
+    if(b.type==="x"&&(b.color==="yellow"||b.color==="blue")&&depth<2){
+      const cells=bonusCells(sim.players[pi].sheet,b.color);
+      if(!cells.length){ sim.pending.shift(); continue; }
+      let best=null,bestVal=-1e9;
+      for(const cell of cells){
+        const s2=clone(sim); s2.pending.shift();
+        applyMark(s2,pi,cell); resolvePendingGreedy(s2,pi,depth+1);
+        const val=evaluatePlayer(s2.players[pi]);
+        if(val>bestVal){bestVal=val;best=cell;}
+      }
+      sim.pending.shift(); applyMark(sim,pi,best);
+      processPending(sim,false);
+    }
+    else if(b.type==="black"&&depth<2){
+      let bestChoice="x",bestVal=-1e9;
+      for(const choice of ["x","six"]){
+        const s2=clone(sim); s2.pending[0].bonus={type:choice==="six"?"black6":"blackX"};
+        resolvePendingGreedy(s2,pi,depth+1);
+        const val=evaluatePlayer(s2.players[pi]);
+        if(val>bestVal){bestVal=val;bestChoice=choice;}
+      }
+      sim.pending[0].bonus={type:bestChoice==="six"?"black6":"blackX"};
+    }
+    else if(b.type==="blackX"&&depth<2){
+      let bestArea="green",bestVal=-1e9;
+      for(const area of ["yellow","blue","green"]){
+        const s2=clone(sim); s2.pending[0].bonus={type:"x",color:area};
+        resolvePendingGreedy(s2,pi,depth+1);
+        const val=evaluatePlayer(s2.players[pi]);
+        if(val>bestVal){bestVal=val;bestArea=area;}
+      }
+      sim.pending[0].bonus={type:"x",color:bestArea};
+      processPending(sim,false);
+    }
+    else if(b.type==="black6"&&depth<2){
+      let bestArea="orange",bestVal=-1e9;
+      for(const area of ["orange","purple"]){
+        const s2=clone(sim); s2.pending[0].bonus={type:"num",color:area,value:6};
+        resolvePendingGreedy(s2,pi,depth+1);
+        const val=evaluatePlayer(s2.players[pi]);
+        if(val>bestVal){bestVal=val;bestArea=area;}
+      }
+      sim.pending[0].bonus={type:"num",color:bestArea,value:6};
+      processPending(sim,false);
+    }
+    else processPending(sim,false);
+  }
+}
+function bonusCells(sheet,color){
+  const out=[];
+  if(color==="yellow"){
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++)
+      if(YELLOW_GRID[r][c]!==null&&!sheet.yellow[r][c]) out.push({area:"yellow",r,c,value:YELLOW_GRID[r][c],label:"黃色 "+YELLOW_GRID[r][c]});
+  }else if(color==="blue"){
+    for(let n=2;n<=12;n++) if(!sheet.blue[n]) out.push({area:"blue",sum:n,value:n,label:"藍色 "+n});
+  }
+  return out;
+}
+function bestPlacementForDie(state, pi, die){
+  const legal=legalPlacements(state.players[pi].sheet,die,state.dice);
+  let best=null,bestVal=-1e9;
+  for(const p of legal){
+    const val=simulatePlacement(state,pi,p);
+    if(val>bestVal){bestVal=val;best=p;}
+  }
+  return {placement:best,value:bestVal};
+}
+/* 電腦決定下一步行動 */
+function botAction(state, pi, rng){
+  rng=rng||Math.random;
+  const pl=state.players[pi], diff=pl.difficulty||"normal";
+  const noise=()=> diff==="easy"?(rng()*24-12):diff==="normal"?(rng()*5-2.5):0;
+  if(state.phase==="bonus"&&state.pending.length){
+    const b=state.pending[0].bonus;
+    if(b.type==="x"&&(b.color==="yellow"||b.color==="blue")){
+      const cells=bonusCells(pl.sheet,b.color);
+      let best=cells[0],bestVal=-1e9;
+      for(const cell of cells){
+        const sim=clone(state); sim.log=[]; sim.pending.shift();
+        applyMark(sim,pi,cell); resolvePendingGreedy(sim,pi,1);
+        const val=evaluatePlayer(sim.players[pi])+noise();
+        if(val>bestVal){bestVal=val;best=cell;}
+      }
+      return {type:"bonusCell",placement:best};
+    }
+    if(b.type==="black"){
+      let best="x",bestVal=-1e9;
+      for(const choice of ["x","six"]){
+        const sim=clone(state); sim.log=[]; sim.pending[0].bonus={type:choice==="six"?"black6":"blackX"};
+        resolvePendingGreedy(sim,pi,1);
+        const val=evaluatePlayer(sim.players[pi])+noise();
+        if(val>bestVal){bestVal=val;best=choice;}
+      }
+      return {type:"blackChoice",choice:best};
+    }
+    if(b.type==="blackX"||b.type==="black6"){
+      const areas=b.type==="blackX"?["yellow","blue","green"]:["orange","purple"];
+      let best=areas[0],bestVal=-1e9;
+      for(const area of areas){
+        const sim=clone(state); sim.log=[];
+        sim.pending[0].bonus=b.type==="blackX"?{type:"x",color:area}:{type:"num",color:area,value:6};
+        resolvePendingGreedy(sim,pi,1);
+        const val=evaluatePlayer(sim.players[pi])+noise();
+        if(val>bestVal){bestVal=val;best=area;}
+      }
+      return {type:"blackArea",area:best};
+    }
+    return null;
+  }
+  if(state.phase==="activePick"){
+    const options=[];
+    for(const die of state.pool){
+      const legal=legalPlacements(pl.sheet,die,state.dice);
+      if(!legal.length){ options.push({die,placement:null,value:-2}); continue; }
+      for(const p of legal) options.push({die,placement:p,value:simulatePlacement(state,pi,p)});
+    }
+    for(const o of options){
+      const remaining=state.pool.filter(c=>c!==o.die&&state.dice[c]>=state.dice[o.die]).length;
+      const toPlatter=state.pool.filter(c=>c!==o.die&&state.dice[c]<state.dice[o.die]);
+      if(state.rollCount===1) o.value+=(remaining>0?8.5:0)+(remaining>=3?4.5:remaining===2?2:0);
+      else if(state.rollCount===2) o.value+=(remaining>0?8.5:0);
+      /* 銀盤送給對手的價值（困難電腦會避開送大禮） */
+      if(diff!=="easy"&&state.players.length>1&&toPlatter.length){
+        let oppBest=0,oppCount=0;
+        state.players.forEach((op,oi)=>{
+          if(oi===pi)return; oppCount++;
+          let m=0;
+          for(const c of [...state.platter,...toPlatter]){
+            const bp=bestPlacementForDie(state,oi,c);
+            if(bp.placement) m=Math.max(m,bp.value);
+          }
+          oppBest+=m;
+        });
+        o.value-=(oppBest/Math.max(1,oppCount))*(diff==="hard"?0.22:0.1);
+      }
+      o.value+=noise();
+    }
+    options.sort((a,b)=>b.value-a.value);
+    const best=options[0];
+    /* 重擲判斷：最佳填法太差且還有重擲 */
+    if(pl.rerolls>0&&diff!=="easy"){
+      const rawBest=Math.max(...options.map(o=>o.value));
+      const threshold=state.rollCount===3?5:8.5;
+      if(rawBest<threshold&&rng()<(diff==="hard"?0.9:0.55)) return {type:"reroll"};
+    }
+    if(diff==="easy"&&pl.rerolls>0&&rng()<0.12) return {type:"reroll"};
+    return {type:"pick",die:best.die,placement:best.placement};
+  }
+  if(state.phase==="passivePick"){
+    const opts=passiveDiceOptions(state,pi);
+    if(!opts.dice.length) return {type:"skipPassive"};
+    let best=null,bestVal=-1e9;
+    for(const die of opts.dice){
+      for(const p of legalPlacements(pl.sheet,die,state.dice)){
+        const val=simulatePlacement(state,pi,p)+noise();
+        if(val>bestVal){bestVal=val;best={die,placement:p};}
+      }
+    }
+    return {type:"passivePick",die:best.die,placement:best.placement};
+  }
+  if(state.phase==="extra"){
+    const dice=extraDiceOptions(state,pi);
+    let best=null,bestVal=-1e9;
+    for(const die of dice){
+      for(const p of legalPlacements(pl.sheet,die,state.dice)){
+        const val=simulatePlacement(state,pi,p)+noise();
+        if(val>bestVal){bestVal=val;best={die,placement:p};}
+      }
+    }
+    const lastChance=state.round>=state.totalRounds;
+    const threshold=lastChance?0.5:diff==="easy"?8:diff==="hard"?4.2:5.2;
+    if(best&&bestVal>threshold) return {type:"usePlus",die:best.die,placement:best.placement};
+    return {type:"passExtra"};
+  }
+  return null;
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={newGame,applyAction,botAction,currentActor,areaScores,legalPlacements,
+    passiveDiceOptions,extraDiceOptions,bonusCells,COLORS,YELLOW_GRID};
+}
+
+/* ================= 瀏覽器介面 ================= */
+if(typeof document!=="undefined"){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let G=null, mode="local", mySeat=null, viewIdx=0, manualView=false, lastActor=null;
+let selectedDie=null, botTimer=null;
+let peer=null, hostConns={}, guestConn=null, roomCode=null, lobbySeats=null, gameStarted=false;
+const PEER_OPTS={config:{iceServers:[
+  {urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},
+  {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turns:openrelay.metered.ca:443?transport=tcp"],
+   username:"openrelayproject",credential:"openrelayproject"}]}};
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.remove("hidden");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add("hidden"),3200); }
+
+/* ---------- 大廳座位設定 ---------- */
+const BOT_NAMES=["電腦・阿聰","電腦・小明","電腦・狐狸君"];
+function seatOptions(allowOnline){
+  let h='<option value="human">真人（本機）</option>';
+  if(allowOnline) h+='<option value="online">線上真人</option>';
+  h+='<option value="bot-easy">電腦・簡單</option><option value="bot-normal">電腦・普通</option><option value="bot-hard">電腦・困難</option>';
+  return h;
+}
+function buildSeatRows(containerId,count,allowOnline,defaults){
+  const box=$(containerId); box.innerHTML="";
+  for(let i=0;i<count;i++){
+    const d=defaults[i]||{};
+    const row=document.createElement("div"); row.className="seatrow";
+    row.innerHTML='<span class="hint">玩家 '+(i+1)+'</span>'+
+      '<input maxlength="12" value="'+esc(d.name||("玩家"+(i+1)))+'" aria-label="玩家 '+(i+1)+' 名字">'+
+      '<select aria-label="玩家 '+(i+1)+' 類型">'+seatOptions(allowOnline)+'</select>';
+    row.querySelector("select").value=d.type||"human";
+    box.appendChild(row);
+  }
+}
+function readSeatRows(containerId){
+  return [...$(containerId).querySelectorAll(".seatrow")].map((row,i)=>{
+    const name=row.querySelector("input").value.trim()||("玩家"+(i+1));
+    const t=row.querySelector("select").value;
+    if(t.startsWith("bot-")) return {name,type:"bot",difficulty:t.slice(4)};
+    return {name,type:t};
+  });
+}
+function buildCountBtns(containerId,current,onPick){
+  const box=$(containerId); box.innerHTML="";
+  [1,2,3,4].forEach(n=>{
+    const b=document.createElement("button"); b.textContent=n+" 人";
+    if(n===current) b.className="on";
+    b.onclick=()=>onPick(n); box.appendChild(b);
+  });
+}
+let localCount=2, onlineCount=2;
+function refreshLocal(){
+  buildCountBtns("#localCount",localCount,n=>{localCount=n;refreshLocal();});
+  const defaults=[{name:"你",type:"human"}];
+  for(let i=1;i<localCount;i++) defaults.push({name:BOT_NAMES[i-1],type:"bot-normal"});
+  buildSeatRows("#localSeats",localCount,false,defaults);
+}
+function refreshOnline(){
+  buildCountBtns("#onlineCount",onlineCount,n=>{onlineCount=n;refreshOnline();});
+  const defaults=[{name:"房主（你）",type:"human"}];
+  for(let i=1;i<onlineCount;i++) defaults.push({name:"線上玩家"+(i+1),type:"online"});
+  buildSeatRows("#onlineSeats",onlineCount,true,defaults);
+}
+refreshLocal(); refreshOnline();
+const urlRoom=new URLSearchParams(location.search).get("room");
+if(urlRoom){ $("#joinCode").value=urlRoom.toUpperCase(); $("#joinName").focus(); }
+
+$("#btnLocalStart").onclick=()=>{
+  const configs=readSeatRows("#localSeats");
+  mode="local"; mySeat=null; gameStarted=true;
+  G=newGame(configs); viewIdx=0; manualView=false; selectedDie=null;
+  $("#lobby").classList.add("hidden"); $("#game").classList.remove("hidden");
+  $("#roomTag").textContent="本機對局";
+  render(); scheduleBot();
+};
+$("#btnLeave").onclick=()=>{ try{peer&&peer.destroy();}catch(e){} location.href=location.pathname; };
+
+/* ---------- 線上房間 ---------- */
+function makeCode(){
+  const chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let s="";
+  for(let i=0;i<5;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function publicSeats(){ return lobbySeats.map(s=>({name:s.name,type:s.type,filled:s.filled})); }
+function seatTypeZh(s){
+  if(s.type==="online") return s.filled?"線上真人 ✓":"線上真人（等待加入…）";
+  if(s.type==="bot") return "電腦・"+({easy:"簡單",normal:"普通",hard:"困難"}[s.difficulty]||"普通");
+  return "真人（房主裝置）";
+}
+function renderRoomSeats(){
+  const html=lobbySeats.map((s,i)=>"玩家 "+(i+1)+"：<b>"+esc(s.name)+"</b>（"+seatTypeZh(s)+"）").join("<br>");
+  $("#roomSeats").innerHTML=html;
+  const allFilled=lobbySeats.every(s=>s.filled);
+  $("#btnHostStart").disabled=!allFilled;
+  $("#btnHostStart").textContent=allFilled?"開始遊戲":"等待線上玩家加入…";
+}
+function broadcastLobby(){
+  Object.values(hostConns).forEach(c=>{ if(c.open) c.send({kind:"lobby",seats:publicSeats()}); });
+}
+function broadcastState(){
+  Object.values(hostConns).forEach(c=>{ if(c.open) c.send({kind:"state",state:G}); });
+}
+$("#btnCreateRoom").onclick=()=>{
+  if(typeof Peer==="undefined"){ toast("PeerJS 載入失敗，請檢查網路後重新整理"); return; }
+  const configs=readSeatRows("#onlineSeats");
+  if(!configs.some(c=>c.type==="online")){ toast("至少要有一個「線上真人」座位，不然直接用本機開局就好"); return; }
+  lobbySeats=configs.map(c=>({...c,filled:c.type!=="online"}));
+  roomCode=makeCode(); mode="host"; gameStarted=false;
+  $("#createHint").textContent="建立房間中…";
+  try{peer&&peer.destroy();}catch(e){}
+  peer=new Peer("pretty-clever-"+roomCode.toLowerCase(),PEER_OPTS);
+  peer.on("open",()=>{
+    $("#createHint").textContent="";
+    $("#roomBox").classList.remove("hidden");
+    $("#roomCode").textContent=roomCode;
+    $("#inviteLink").value=location.origin+location.pathname+"?room="+roomCode;
+    renderRoomSeats();
+  });
+  peer.on("connection",conn=>{
+    conn.on("data",msg=>{
+      if(msg.kind==="hello"){
+        const seat=lobbySeats.findIndex(s=>s.type==="online"&&!s.filled);
+        if(seat<0){ conn.send({kind:"full"}); setTimeout(()=>conn.close(),400); return; }
+        lobbySeats[seat].name=(msg.name||"線上玩家").slice(0,12);
+        lobbySeats[seat].filled=true;
+        hostConns[seat]=conn; conn._seat=seat;
+        conn.send({kind:"welcome",seat,seats:publicSeats()});
+        renderRoomSeats(); broadcastLobby();
+        toast(lobbySeats[seat].name+" 加入了房間");
+      }else if(msg.kind==="action"&&gameStarted&&G){
+        const seat=conn._seat;
+        if(currentActor(G)!==seat){ conn.send({kind:"error",error:"還沒輪到你"}); return; }
+        const r=applyAction(G,seat,msg.action);
+        if(!r.ok){ conn.send({kind:"error",error:r.error}); broadcastState(); return; }
+        selectedDie=null; render(); broadcastState(); scheduleBot();
+      }
+    });
+    conn.on("close",()=>{
+      const seat=conn._seat;
+      if(seat===undefined) return;
+      delete hostConns[seat];
+      if(!gameStarted&&lobbySeats[seat]){
+        lobbySeats[seat].filled=false; lobbySeats[seat].name="線上玩家"+(seat+1);
+        renderRoomSeats(); broadcastLobby();
+      }else if(G&&!G.finished&&G.players[seat]&&G.players[seat].type==="online"){
+        G.players[seat].type="bot"; G.players[seat].difficulty="normal";
+        logMsg(G,"<b>"+G.players[seat].name+"</b> 斷線，改由電腦接手");
+        toast(G.players[seat].name+" 斷線，改由電腦接手");
+        render(); broadcastState(); scheduleBot();
+      }
+    });
+  });
+  peer.on("error",err=>{
+    if(err.type==="unavailable-id"){ $("#createHint").textContent="代碼撞號，請再按一次建立房間"; }
+    else $("#createHint").textContent="連線錯誤："+err.type;
+  });
+};
+$("#btnCopyLink").onclick=async()=>{
+  const v=$("#inviteLink").value;
+  try{ await navigator.clipboard.writeText(v); toast("邀請連結已複製"); }
+  catch(e){ $("#inviteLink").select(); document.execCommand("copy"); toast("邀請連結已複製"); }
+};
+function hostStart(convertEmpty){
+  if(convertEmpty){
+    lobbySeats.forEach((s,i)=>{ if(!s.filled){ s.type="bot"; s.difficulty="normal"; s.name=BOT_NAMES[i-1]||"電腦"; s.filled=true; }});
+  }
+  if(!lobbySeats.every(s=>s.filled)){ toast("還有線上座位沒人加入"); return; }
+  gameStarted=true;
+  G=newGame(lobbySeats.map(s=>({name:s.name,type:s.type,difficulty:s.difficulty})));
+  viewIdx=0; manualView=false; selectedDie=null;
+  $("#lobby").classList.add("hidden"); $("#game").classList.remove("hidden");
+  $("#roomTag").textContent="線上房間 "+roomCode+"（你是房主）";
+  render(); broadcastState(); scheduleBot();
+}
+$("#btnHostStart").onclick=()=>hostStart(false);
+$("#btnHostStartBots").onclick=()=>hostStart(true);
+$("#btnJoin").onclick=()=>{
+  if(typeof Peer==="undefined"){ toast("PeerJS 載入失敗，請檢查網路後重新整理"); return; }
+  const name=$("#joinName").value.trim()||"線上玩家";
+  const code=$("#joinCode").value.trim().toUpperCase();
+  if(!code){ toast("請輸入房間代碼"); return; }
+  mode="guest"; roomCode=code;
+  $("#joinHint").textContent="連線中…";
+  try{peer&&peer.destroy();}catch(e){}
+  peer=new Peer(PEER_OPTS);
+  peer.on("open",()=>{
+    guestConn=peer.connect("pretty-clever-"+code.toLowerCase(),{reliable:true});
+    guestConn.on("open",()=>guestConn.send({kind:"hello",name}));
+    guestConn.on("data",msg=>{
+      if(msg.kind==="welcome"){
+        mySeat=msg.seat; $("#joinHint").textContent="";
+        $("#guestBox").classList.remove("hidden");
+        $("#guestStatus").innerHTML="已加入房間 <b>"+esc(code)+"</b>，你是玩家 "+(mySeat+1)+"，等待房主開始…";
+        renderGuestSeats(msg.seats);
+      }else if(msg.kind==="lobby"){ renderGuestSeats(msg.seats); }
+      else if(msg.kind==="full"){ $("#joinHint").textContent="房間已滿或遊戲已開始"; }
+      else if(msg.kind==="error"){ toast(msg.error); }
+      else if(msg.kind==="state"){
+        G=msg.state; gameStarted=true; selectedDie=null;
+        $("#lobby").classList.add("hidden"); $("#game").classList.remove("hidden");
+        $("#roomTag").textContent="線上房間 "+code+"（你是玩家 "+(mySeat+1)+"）";
+        render();
+      }
+    });
+    guestConn.on("close",()=>{ if(gameStarted) toast("與房主的連線中斷"); });
+  });
+  peer.on("error",err=>{
+    $("#joinHint").textContent=err.type==="peer-unavailable"?"找不到這個房間（代碼錯誤或房主已離線）":"連線錯誤："+err.type;
+  });
+};
+function renderGuestSeats(seats){
+  $("#guestSeats").innerHTML=seats.map((s,i)=>"玩家 "+(i+1)+"：<b>"+esc(s.name)+"</b>（"+seatTypeZh(s)+"）").join("<br>");
+}
+
+/* ---------- 對局操作 ---------- */
+function canControl(actor){
+  if(actor===null||!G) return false;
+  if(mode==="guest") return actor===mySeat;
+  return G.players[actor].type==="human";
+}
+function dispatch(action){
+  const actor=currentActor(G);
+  if(!canControl(actor)) return;
+  if(mode==="guest"){
+    if(guestConn&&guestConn.open) guestConn.send({kind:"action",action});
+    selectedDie=null;
+    return;
+  }
+  const r=applyAction(G,actor,action);
+  if(!r.ok){ toast(r.error); return; }
+  selectedDie=null;
+  render();
+  if(mode==="host") broadcastState();
+  scheduleBot();
+}
+function scheduleBot(){
+  if(!G||G.finished||mode==="guest") return;
+  const actor=currentActor(G);
+  if(actor===null||G.players[actor].type!=="bot") return;
+  clearTimeout(botTimer);
+  botTimer=setTimeout(()=>{
+    if(!G||G.finished) return;
+    const a=currentActor(G);
+    if(a===null||G.players[a].type!=="bot") return;
+    const act=botAction(G,a);
+    if(!act) return;
+    const r=applyAction(G,a,act);
+    if(!r.ok){ console.error("bot action failed",act,r.error); return; }
+    selectedDie=null; render();
+    if(mode==="host") broadcastState();
+    scheduleBot();
+  },750);
+}
+function phaseInstruction(){
+  if(!G) return "";
+  if(G.finished) return "🏁 遊戲結束";
+  const actor=currentActor(G), name=actor!==null?G.players[actor].name:"";
+  const head="第 "+G.round+"／"+G.totalRounds+" 輪 · ";
+  if(G.phase==="bonus"){
+    const b=G.pending[0].bonus;
+    return head+'<span class="who">'+esc(name)+'</span> 處理獎勵：'+bonusLabel(b);
+  }
+  if(G.phase==="activePick")
+    return head+'行動玩家 <span class="who">'+esc(name)+'</span> 第 '+G.rollCount+'／3 次擲骰，選一顆骰子';
+  if(G.phase==="passivePick"){
+    const solo=G.players.length===1;
+    return head+(solo?'其他玩家階段：':'其他玩家 ')+'<span class="who">'+esc(name)+'</span> 從銀盤選一顆骰子';
+  }
+  if(G.phase==="extra")
+    return head+'<span class="who">'+esc(name)+'</span> 可使用 +1 額外骰（剩 '+G.players[actor].plusOnes+' 個），或結束';
+  return head;
+}
+function bonusIconHtml(b,done){
+  let cls="bi-black",txt="";
+  if(b.type==="x"){ cls="bi-"+b.color; txt=COLOR_ZH[b.color]+"✕"; }
+  else if(b.type==="num"){ cls="bi-"+b.color; txt=COLOR_ZH[b.color]+b.value; }
+  else if(b.type==="fox"){ cls="bi-fox"; txt="🦊"; }
+  else if(b.type==="reroll"){ txt="↻"; }
+  else if(b.type==="plus"){ txt="+1"; }
+  return '<div class="bonusicon '+cls+(done?" done":"")+'" title="獎勵：'+bonusLabel(b)+'">'+txt+"</div>";
+}
+function dieHtml(color,opts){
+  opts=opts||{};
+  const actor=currentActor(G);
+  const unusable=opts.checkUsable&&actor!==null&&!legalPlacements(G.players[actor].sheet,color,G.dice).length;
+  return '<button class="die '+color+(opts.pickable?" pickable":"")+(selectedDie===color&&opts.pickable?" selected":"")+
+    (opts.dim?" dim":"")+(unusable?" unusable":"")+'" data-die="'+color+'" '+(opts.pickable?"":"disabled")+
+    ' title="'+COLOR_ZH[color]+'骰 '+(G?G.dice[color]:"")+(unusable?"（無處可填）":"")+'">'+
+    (G?G.dice[color]:"?")+"<small>"+COLOR_ZH[color]+"</small></button>";
+}
+function render(){
+  if(!G) return;
+  const actor=currentActor(G);
+  if(actor!==lastActor){ manualView=false; lastActor=actor; }
+  if(!manualView){
+    if(mode==="guest") viewIdx=mySeat!==null?mySeat:0;
+    else if(actor!==null&&G.players[actor].type==="human") viewIdx=actor;
+    else if(actor!==null&&mode==="local") viewIdx=actor;
+  }
+  $("#status").innerHTML=phaseInstruction();
+  /* 玩家列 */
+  $("#players").innerHTML=G.players.map((p,i)=>{
+    const sc=areaScores(p.sheet,p.foxes);
+    const typeZh=p.type==="bot"?"電腦・"+({easy:"簡單",normal:"普通",hard:"困難"}[p.difficulty]||"普通")
+      :p.type==="online"?"線上真人":"真人";
+    return '<button class="pchip'+(i===actor?" actor":"")+(i===viewIdx?" viewing":"")+'" data-view="'+i+'">'+
+      '<div class="nm">'+(i===actor?"▶ ":"")+esc(p.name)+'</div>'+
+      '<div class="meta">'+typeZh+' · 目前 <span class="score">'+sc.total+'</span> 分<br>'+
+      "🦊×"+p.foxes+"（每隻 "+sc.min+"） · ↻×"+p.rerolls+" · +1×"+p.plusOnes+"</div></button>";
+  }).join("");
+  document.querySelectorAll("[data-view]").forEach(el=>el.onclick=()=>{viewIdx=+el.dataset.view;manualView=true;render();});
+  /* 骰子區 */
+  const mine=canControl(actor);
+  const inExtra=G.phase==="extra";
+  $("#poolTitle").textContent=inExtra?"🎲 全部骰子（+1 可選任意一顆）":
+    G.phase==="passivePick"?"🎲 本回合骰子":"🎲 本次擲骰（第 "+G.rollCount+"／3 次）";
+  let poolDice=inExtra?COLORS:G.pool;
+  $("#pool").innerHTML=poolDice.length?poolDice.map(c=>dieHtml(c,{
+      pickable:mine&&((G.phase==="activePick")||(inExtra&&!(G.extraUsed[actor]||[]).includes(c))),checkUsable:true,
+      dim:inExtra&&(G.extraUsed[actor]||[]).includes(c)})).join("")
+    :'<span class="empty">（無）</span>';
+  const passiveOpts=G.phase==="passivePick"&&actor!==null?passiveDiceOptions(G,actor):{dice:[],fromTaken:false};
+  $("#platter").innerHTML=G.platter.length?G.platter.map(c=>dieHtml(c,{
+      pickable:mine&&G.phase==="passivePick"&&!passiveOpts.fromTaken,checkUsable:true})).join("")
+    :'<span class="empty">銀盤是空的</span>';
+  $("#taken").innerHTML=G.taken.length?G.taken.map(c=>dieHtml(c,{
+      pickable:mine&&G.phase==="passivePick"&&passiveOpts.fromTaken,checkUsable:true})).join("")
+    :'<span class="empty">（尚未選骰）</span>';
+  document.querySelectorAll(".die.pickable").forEach(el=>el.onclick=()=>{
+    selectedDie=selectedDie===el.dataset.die?null:el.dataset.die; render();
+  });
+  /* 橫幅與按鈕 */
+  let banner="",actions="",placeBtns="";
+  if(G.phase==="bonus"&&actor!==null){
+    const b=G.pending[0].bonus;
+    if(mine){
+      if(b.type==="x"&&(b.color==="yellow"||b.color==="blue"))
+        banner="🎁 "+bonusLabel(b)+"：點下方計分表上發亮的"+COLOR_ZH[b.color]+"色格子（任選一格）";
+      else if(b.type==="black") banner="🎁 第 4 輪獎勵：黑 X（黃／藍／綠任選一格打 X）或黑 6（橘／紫填 6），二選一";
+      else if(b.type==="blackX") banner="🎁 黑 X：選一個顏色區打 X";
+      else if(b.type==="black6") banner="🎁 黑 6：選橘色或紫色填入 6";
+      if(b.type==="x"&&(b.color==="yellow"||b.color==="blue")){
+        var currentBonusCells=bonusCells(G.players[actor].sheet,b.color);
+        placeBtns='<span class="hint" style="width:100%">或點按鈕選格：</span>'+
+          currentBonusCells.map((p,i)=>'<button data-bonuscell="'+i+'">'+p.label+"</button>").join("");
+      }
+      if(b.type==="black"){
+        actions='<button class="primary" data-act="black-x">黑 X</button><button class="primary" data-act="black-six">黑 6</button>';
+      }else if(b.type==="blackX"){
+        actions=["yellow","blue","green"].map(a=>'<button class="primary" data-blackarea="'+a+'">'+COLOR_ZH[a]+"色 X</button>").join("");
+      }else if(b.type==="black6"){
+        actions=["orange","purple"].map(a=>'<button class="primary" data-blackarea="'+a+'">'+COLOR_ZH[a]+"色填 6</button>").join("");
+      }
+    }else banner="⏳ 等待 "+esc(G.players[actor].name)+" 處理獎勵："+bonusLabel(b);
+  }
+  if(G.phase==="passivePick"&&actor!==null&&passiveOpts.fromTaken)
+    banner="🍽️ 銀盤上的骰子都無法填入，依規則可改選行動玩家已選的一顆骰子";
+  if(G.phase==="passivePick"&&actor!==null&&!passiveOpts.dice.length)
+    banner="🍽️ 沒有任何骰子可以填入，只能跳過";
+  if(mine&&G.phase==="activePick"&&G.players[actor].rerolls>0)
+    actions+='<button data-act="reroll">↻ 重擲本次全部骰子（剩 '+G.players[actor].rerolls+"）</button>";
+  if(mine&&G.phase==="passivePick"&&!passiveOpts.dice.length)
+    actions+='<button class="primary" data-act="skip">跳過</button>';
+  if(mine&&G.phase==="extra")
+    actions+='<button data-act="passExtra">不用 +1，結束</button>';
+  if(mine&&selectedDie&&(G.phase==="activePick"||G.phase==="passivePick"||G.phase==="extra")){
+    const legal=legalPlacements(G.players[actor].sheet,selectedDie,G.dice);
+    if(legal.length){
+      placeBtns=legal.map((p,i)=>'<button data-place="'+i+'">'+COLOR_ZH[selectedDie]+"骰 "+G.dice[selectedDie]+" → "+p.label+"</button>").join("");
+      placeBtns='<span class="hint" style="width:100%">選填法（或直接點計分表發亮的格子）：</span>'+placeBtns;
+    }else if(G.phase==="activePick"){
+      placeBtns='<button data-act="takeNoMark">選這顆但不劃記（無處可填；比它小的骰子仍上銀盤）</button>';
+    }else{
+      placeBtns='<span class="hint">'+COLOR_ZH[selectedDie]+"骰 "+G.dice[selectedDie]+" 無處可填，請選別顆</span>";
+    }
+    var currentLegal=legal;
+  }
+  $("#banner").innerHTML=banner?'<div class="banner">'+banner+"</div>":"";
+  $("#actions").innerHTML=actions;
+  $("#placeBtns").innerHTML=placeBtns;
+  document.querySelectorAll("[data-act]").forEach(el=>el.onclick=()=>{
+    const a=el.dataset.act;
+    if(a==="reroll") dispatch({type:"reroll"});
+    else if(a==="skip") dispatch({type:"skipPassive"});
+    else if(a==="passExtra") dispatch({type:"passExtra"});
+    else if(a==="black-x") dispatch({type:"blackChoice",choice:"x"});
+    else if(a==="black-six") dispatch({type:"blackChoice",choice:"six"});
+    else if(a==="takeNoMark") dispatch({type:"pick",die:selectedDie,placement:null});
+  });
+  document.querySelectorAll("[data-bonuscell]").forEach(el=>el.onclick=()=>
+    dispatch({type:"bonusCell",placement:currentBonusCells[+el.dataset.bonuscell]}));
+  document.querySelectorAll("[data-blackarea]").forEach(el=>el.onclick=()=>
+    dispatch({type:"blackArea",area:el.dataset.blackarea}));
+  document.querySelectorAll("[data-place]").forEach(el=>el.onclick=()=>{
+    const p=currentLegal[+el.dataset.place];
+    if(G.phase==="activePick") dispatch({type:"pick",die:selectedDie,placement:p});
+    else if(G.phase==="passivePick") dispatch({type:"passivePick",die:selectedDie,placement:p});
+    else if(G.phase==="extra") dispatch({type:"usePlus",die:selectedDie,placement:p});
+  });
+  renderSheet(viewIdx,actor,mine);
+  $("#log").innerHTML=G.log.slice(-40).map(m=>"<div>"+m+"</div>").join("");
+  $("#log").scrollTop=$("#log").scrollHeight;
+  renderFinal();
+}
+function legalCellKeys(actor,mine){
+  /* 目前可點的計分表格子 key 集合：area:r:c / area:sum / area:next */
+  const keys=new Map();
+  if(!mine||actor===null||viewIdx!==actor) return keys;
+  let placements=[];
+  if(selectedDie&&(G.phase==="activePick"||G.phase==="passivePick"||G.phase==="extra"))
+    placements=legalPlacements(G.players[actor].sheet,selectedDie,G.dice);
+  else if(G.phase==="bonus"&&G.pending.length){
+    const b=G.pending[0].bonus;
+    if(b.type==="x"&&(b.color==="yellow"||b.color==="blue"))
+      placements=bonusCells(G.players[actor].sheet,b.color);
+  }
+  placements.forEach(p=>{
+    const key=p.area==="yellow"?"yellow:"+p.r+":"+p.c:p.area==="blue"?"blue:"+p.sum:p.area+":next";
+    if(!keys.has(key)) keys.set(key,p);
+  });
+  return keys;
+}
+function renderSheet(pi,actor,mine){
+  const p=G.players[pi],s=p.sheet,sc=areaScores(s,p.foxes);
+  const legal=legalCellKeys(actor,mine);
+  const cellCls=(key,base)=>base+(legal.has(key)?" legal":"");
+  const cellData=key=>legal.has(key)?' data-cell="'+key+'"':"";
+  /* 黃色 */
+  let yellowCells="";
+  for(let r=0;r<4;r++){
+    for(let c=0;c<4;c++){
+      const v=YELLOW_GRID[r][c],key="yellow:"+r+":"+c;
+      if(v===null) yellowCells+='<div class="cell prex">✕</div>';
+      else yellowCells+='<div class="'+cellCls(key,"cell"+(s.yellow[r][c]?" marked":""))+'"'+cellData(key)+">"+v+"</div>";
+    }
+    yellowCells+=bonusIconHtml(YELLOW_ROW_BONUS[r],s.yRows[r]);
+  }
+  const yellowColScores=YELLOW_COL_SCORE.map((v,c)=>{
+    const got=s.yellow.every(row=>row[c]);
+    return '<span class="'+(got?"got":"")+'">★'+v+"</span>";
+  }).join("")+bonusIconHtml(BONUS.plus,s.yDiag);
+  /* 藍色 */
+  let blueCells='<div class="cell" style="background:#22314d;color:#fff;font-size:13px">藍+白</div>';
+  [2,3,4].forEach(n=>{const key="blue:"+n;
+    blueCells+='<div class="'+cellCls(key,"cell"+(s.blue[n]?" marked":""))+'"'+cellData(key)+">"+n+"</div>";});
+  blueCells+=bonusIconHtml(BLUE_ROW_BONUS[0],s.bRows[0]);
+  [5,6,7,8].forEach(n=>{const key="blue:"+n;
+    blueCells+='<div class="'+cellCls(key,"cell"+(s.blue[n]?" marked":""))+'"'+cellData(key)+">"+n+"</div>";});
+  blueCells+=bonusIconHtml(BLUE_ROW_BONUS[1],s.bRows[1]);
+  [9,10,11,12].forEach(n=>{const key="blue:"+n;
+    blueCells+='<div class="'+cellCls(key,"cell"+(s.blue[n]?" marked":""))+'"'+cellData(key)+">"+n+"</div>";});
+  blueCells+=bonusIconHtml(BLUE_ROW_BONUS[2],s.bRows[2]);
+  blueCells+=BLUE_COL_BONUS.map((b,i)=>bonusIconHtml(b,s.bCols[i])).join("")+"<div></div>";
+  /* 綠橘紫 */
+  function lineCells(area){
+    let h="";
+    for(let i=0;i<11;i++){
+      let top="",main="",bottom="",cls="cell";
+      if(area==="green"){
+        top="★"+GREEN_SCALE[i+1]; main="≥"+GREEN_MIN[i];
+        if(i<s.green){cls+=" marked";}
+        else if(i===s.green){cls+=" next";}
+        if(GREEN_BONUS[i]) bottom=bonusLabel(GREEN_BONUS[i]).replace(" 獎勵","");
+      }else if(area==="orange"){
+        top=ORANGE_MULT[i]>1?"×"+ORANGE_MULT[i]:"&nbsp;";
+        if(i<s.orange.length){main=s.orange[i];cls+=" filled";}
+        else if(i===s.orange.length){main="→";cls+=" next";}
+        if(ORANGE_BONUS[i]) bottom=bonusLabel(ORANGE_BONUS[i]).replace(" 獎勵","");
+      }else{
+        top="&nbsp;";
+        if(i<s.purple.length){main=s.purple[i];cls+=" filled";}
+        else if(i===s.purple.length){main="→";cls+=" next";}
+        else main="&lt;";
+        if(PURPLE_BONUS[i]) bottom=bonusLabel(PURPLE_BONUS[i]).replace(" 獎勵","");
+      }
+      const key=area+":next";
+      const isNext=(area==="green"&&i===s.green)||(area==="orange"&&i===s.orange.length)||(area==="purple"&&i===s.purple.length);
+      h+='<div class="'+(isNext?cellCls(key,cls):cls)+'"'+(isNext?cellData(key):"")+"><small>"+top+"</small>"+main+
+         (bottom?"<small>"+bottom+"</small>":"")+"</div>";
+    }
+    return h;
+  }
+  $("#sheet").innerHTML=
+    "<h3>"+esc(p.name)+" 的計分表 · 目前 "+sc.total+" 分（狐狸每隻 "+sc.min+" 分）</h3>"+
+    '<div class="grids">'+
+      '<div class="area yellow"><div class="ahead"><span class="aname">🟨 黃色</span><span class="ascore">'+sc.yellow+' 分</span></div>'+
+        '<div class="cells y">'+yellowCells+'</div><div class="colscores">'+yellowColScores+"</div></div>"+
+      '<div class="area blue"><div class="ahead"><span class="aname">🟦 藍色（藍+白）</span><span class="ascore">'+sc.blue+' 分</span></div>'+
+        '<div class="scale">打 X 數量 → 分數：'+BLUE_SCALE.slice(1).map((v,i)=>'<b>'+(i+1)+"</b>→"+v).join(" · ")+"</div>"+
+        '<div class="cells b">'+blueCells+"</div></div>"+
+    "</div>"+
+    '<div class="area green"><div class="ahead"><span class="aname">🟩 綠色 →</span><span class="ascore">'+sc.green+' 分</span></div><div class="cells line">'+lineCells("green")+"</div></div>"+
+    '<div class="area orange"><div class="ahead"><span class="aname">🟧 橘色 →</span><span class="ascore">'+sc.orange+' 分</span></div><div class="cells line">'+lineCells("orange")+"</div></div>"+
+    '<div class="area purple"><div class="ahead"><span class="aname">🟪 紫色 →（須遞增，6 之後重置）</span><span class="ascore">'+sc.purple+' 分</span></div><div class="cells line">'+lineCells("purple")+"</div></div>";
+  document.querySelectorAll("[data-cell]").forEach(el=>el.onclick=()=>{
+    const placement=legal.get(el.dataset.cell);
+    if(!placement) return;
+    if(G.phase==="bonus") dispatch({type:"bonusCell",placement});
+    else if(G.phase==="activePick") dispatch({type:"pick",die:selectedDie,placement});
+    else if(G.phase==="passivePick") dispatch({type:"passivePick",die:selectedDie,placement});
+    else if(G.phase==="extra") dispatch({type:"usePlus",die:selectedDie,placement});
+  });
+}
+function renderFinal(){
+  const box=$("#finalBox");
+  if(!G.finished){ box.innerHTML=""; return; }
+  const scores=G.finalScores||G.players.map(p=>areaScores(p.sheet,p.foxes));
+  const bestTotal=Math.max(...scores.map(s=>s.total));
+  const tied=scores.map((s,i)=>i).filter(i=>scores[i].total===bestTotal);
+  let winners=tied;
+  if(tied.length>1){
+    const bestArea=Math.max(...tied.map(i=>Math.max(scores[i].yellow,scores[i].blue,scores[i].green,scores[i].orange,scores[i].purple)));
+    winners=tied.filter(i=>Math.max(scores[i].yellow,scores[i].blue,scores[i].green,scores[i].orange,scores[i].purple)===bestArea);
+  }
+  const solo=G.players.length===1;
+  const soloRank=t=>t>280?"絕頂聰明！":t>=260?"你是愛因斯坦嗎？":t>=240?"真是天才啊！":t>=220?"很厲害！":
+    t>=200?"帽子都掉了！":t>=180?"很棒的成績！":t>=160?"還不錯聰明！":t>=140?"不算太差！":"再加油！";
+  box.innerHTML='<div class="card final"><h2>'+(solo?"🏁 單人成績："+scores[0].total+" 分 — "+soloRank(scores[0].total)
+      :"🏆 優勝："+winners.map(i=>esc(G.players[i].name)).join("、")+"（"+bestTotal+" 分）")+"</h2>"+
+    "<table><tr><th>玩家</th><th>黃</th><th>藍</th><th>綠</th><th>橘</th><th>紫</th><th>狐狸</th><th>總分</th></tr>"+
+    G.players.map((p,i)=>{const s=scores[i];
+      return '<tr class="'+(winners.includes(i)&&!solo?"win":"")+'"><td>'+esc(p.name)+"</td><td>"+s.yellow+"</td><td>"+s.blue+
+        "</td><td>"+s.green+"</td><td>"+s.orange+"</td><td>"+s.purple+"</td><td>"+p.foxes+"×"+s.min+"="+s.foxPts+
+        "</td><td><b>"+s.total+"</b></td></tr>";}).join("")+
+    '</table><div class="row" style="margin-top:12px"><button class="primary" onclick="location.href=location.pathname">再來一局</button></div></div>';
+}
+}
+</script>
+</body>
+</html>
