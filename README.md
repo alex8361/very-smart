@@ -1,8 +1,8 @@
-# 🦊 絕頂聰明 That's Pretty Clever
+# 🦊 VerySmart 狐狸骰子
 
-## ▶️ 線上玩：https://alex8361.github.io/pretty-clever/
+## ▶️ 線上玩：https://alex8361.github.io/very-smart/
 
-在瀏覽器裡玩的《絕頂聰明》（Ganz schön clever / That's Pretty Clever）骰子桌遊，1–4 人。
+在瀏覽器裡玩的彩色骰子劃記桌遊，1–4 人。
 
 ## 玩法模式
 
@@ -24,3 +24,22 @@
 線上多人用 [PeerJS](https://peerjs.com/) WebRTC P2P：房主瀏覽器是權威端，客人送出操作、房主驗證後廣播完整遊戲狀態。
 
 本機測試：直接用瀏覽器打開 `index.html` 即可（線上房間需要網路載入 PeerJS 與連線）。
+
+## 免責聲明 / Disclaimer
+
+本站為非官方粉絲自製、非營利的免費小遊戲，靈感來自 Wolfgang Warsch 設計的骰子桌遊
+《Ganz schön clever》，與 Schmidt Spiele、Stronghold Games、新天鵝堡等原出版商無任何關係，
+亦未獲其背書。喜歡這個玩法，請支持正版桌遊與官方 App。
+
+Unofficial, non-commercial fan-made game inspired by Wolfgang Warsch's "Ganz schön clever".
+Not affiliated with or endorsed by Schmidt Spiele, Stronghold Games, or any original publisher.
+Please support the official board game and app.
+
+## 授權 / License
+
+本 repo 的原創程式碼以 [MIT License](LICENSE) 授權。MIT 授權僅涵蓋本專案的原創程式碼，
+不授予原桌遊名稱、美術、計分表設計或其他第三方智慧財產的任何權利。
+
+The original source code in this repository is licensed under the [MIT License](LICENSE).
+That license covers only this project's original code; it does not grant any rights to the
+original board game's name, artwork, scoresheet design, or other third-party intellectual property.

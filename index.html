@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>絕頂聰明 That's Pretty Clever</title>
+<title>VerySmart 狐狸骰子</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root{
@@ -117,8 +117,8 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
 </head>
 <body>
 <div class="wrap">
-  <h1><span class="fox">🦊</span> 絕頂聰明</h1>
-  <p class="sub">That's Pretty Clever · 1–4 人 · 真人（本機／線上）與電腦玩家可自由混搭</p>
+  <h1><span class="fox">🦊</span> VerySmart</h1>
+  <p class="sub">狐狸骰子 · 1–4 人 · 真人（本機／線上）與電腦玩家可自由混搭</p>
 
   <!-- LOBBY -->
   <div id="lobby">
@@ -212,6 +212,14 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
     <p><b>重擲</b>（可儲存）：行動玩家擲骰後可消耗一個，把本次全部骰子重擲。<b>+1 額外骰</b>（可儲存）：一回合結束時，可再選任意一顆骰填（同一回合每顆骰只能用 +1 選一次，可用多次 +1）。</p>
     <p><b>單人模式：</b>6 輪，每輪先當行動玩家，再當其他玩家（擲 6 顆、最小的 3 顆上銀盤，選 1 顆）。</p>
   </details>
+  <p class="hint" style="margin-top:16px;line-height:1.7">
+    本站為非官方粉絲自製、非營利的免費小遊戲，靈感來自 Wolfgang Warsch 設計的骰子桌遊
+    《Ganz schön clever》，與 Schmidt Spiele、Stronghold Games、新天鵝堡等原出版商無任何關係，亦未獲其背書。
+    喜歡這個玩法，請支持正版桌遊與官方 App。<br>
+    Unofficial, non-commercial fan-made game inspired by Wolfgang Warsch's "Ganz schön clever".
+    Not affiliated with or endorsed by Schmidt Spiele, Stronghold Games, or any original publisher.
+    Please support the official board game and app.
+  </p>
 </div>
 <div id="toast" class="toast hidden"></div>
 
@@ -940,7 +948,7 @@ $("#btnCreateRoom").onclick=()=>{
   roomCode=makeCode(); mode="host"; gameStarted=false;
   $("#createHint").textContent="建立房間中…";
   try{peer&&peer.destroy();}catch(e){}
-  peer=new Peer("pretty-clever-"+roomCode.toLowerCase(),PEER_OPTS);
+  peer=new Peer("very-smart-"+roomCode.toLowerCase(),PEER_OPTS);
   peer.on("open",()=>{
     $("#createHint").textContent="";
     $("#roomBox").classList.remove("hidden");
@@ -1016,7 +1024,7 @@ $("#btnJoin").onclick=()=>{
   try{peer&&peer.destroy();}catch(e){}
   peer=new Peer(PEER_OPTS);
   peer.on("open",()=>{
-    guestConn=peer.connect("pretty-clever-"+code.toLowerCase(),{reliable:true});
+    guestConn=peer.connect("very-smart-"+code.toLowerCase(),{reliable:true});
     guestConn.on("open",()=>guestConn.send({kind:"hello",name}));
     guestConn.on("data",msg=>{
       if(msg.kind==="welcome"){
@@ -1345,7 +1353,7 @@ function renderFinal(){
     winners=tied.filter(i=>Math.max(scores[i].yellow,scores[i].blue,scores[i].green,scores[i].orange,scores[i].purple)===bestArea);
   }
   const solo=G.players.length===1;
-  const soloRank=t=>t>280?"絕頂聰明！":t>=260?"你是愛因斯坦嗎？":t>=240?"真是天才啊！":t>=220?"很厲害！":
+  const soloRank=t=>t>280?"狐狸大師！":t>=260?"你是愛因斯坦嗎？":t>=240?"真是天才啊！":t>=220?"很厲害！":
     t>=200?"帽子都掉了！":t>=180?"很棒的成績！":t>=160?"還不錯聰明！":t>=140?"不算太差！":"再加油！";
   box.innerHTML='<div class="card final"><h2>'+(solo?"🏁 單人成績："+scores[0].total+" 分 — "+soloRank(scores[0].total)
       :"🏆 優勝："+winners.map(i=>esc(G.players[i].name)).join("、")+"（"+bestTotal+" 分）")+"</h2>"+
