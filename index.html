@@ -53,9 +53,9 @@ h1 .fox{color:var(--orange)}
 .die.yellow{background:var(--yellow)} .die.blue{background:var(--blue);color:#fff}
 .die.green{background:var(--green)} .die.orange{background:var(--orange)}
 .die.purple{background:var(--purple);color:#fff} .die.white{background:var(--white)}
-.die.pickable{cursor:pointer;outline:3px solid transparent}
+.die.pickable{cursor:pointer;outline:3px solid rgba(255,255,255,.9);outline-offset:2px}
 .die.pickable:hover{transform:translateY(-2px)}
-.die.selected{outline:3px solid #fff;transform:translateY(-3px)}
+.die.selected{outline:4px solid var(--accent);transform:translateY(-3px)}
 .die.dim{opacity:.45}
 .die.unusable{filter:grayscale(.55);opacity:.75}
 .platter{background:radial-gradient(ellipse at center,#4a4f5c,#2a2e38 72%);border-radius:50%/38%;padding:14px 20px;border:2px solid #565d6d}
@@ -1107,7 +1107,7 @@ function phaseInstruction(){
     return head+(solo?'其他玩家階段：':'其他玩家 ')+'<span class="who">'+esc(name)+'</span> 從銀盤選一顆骰子';
   }
   if(G.phase==="extra")
-    return head+'<span class="who">'+esc(name)+'</span> 可使用 +1 額外骰（剩 '+G.players[actor].plusOnes+' 個），或結束';
+    return head+'<span class="who">'+esc(name)+'</span> 點任意一顆骰子使用 +1（剩 '+G.players[actor].plusOnes+' 個），或結束';
   return head;
 }
 function bonusIconHtml(b,done){
@@ -1161,10 +1161,12 @@ function render(){
     :'<span class="empty">（無）</span>';
   const passiveOpts=G.phase==="passivePick"&&actor!==null?passiveDiceOptions(G,actor):{dice:[],fromTaken:false};
   $("#platter").innerHTML=G.platter.length?G.platter.map(c=>dieHtml(c,{
-      pickable:mine&&G.phase==="passivePick"&&!passiveOpts.fromTaken,checkUsable:true})).join("")
+      pickable:mine&&((G.phase==="passivePick"&&!passiveOpts.fromTaken)||(inExtra&&!(G.extraUsed[actor]||[]).includes(c))),checkUsable:true,
+      dim:inExtra&&(G.extraUsed[actor]||[]).includes(c)})).join("")
     :'<span class="empty">銀盤是空的</span>';
   $("#taken").innerHTML=G.taken.length?G.taken.map(c=>dieHtml(c,{
-      pickable:mine&&G.phase==="passivePick"&&passiveOpts.fromTaken,checkUsable:true})).join("")
+      pickable:mine&&((G.phase==="passivePick"&&passiveOpts.fromTaken)||(inExtra&&!(G.extraUsed[actor]||[]).includes(c))),checkUsable:true,
+      dim:inExtra&&(G.extraUsed[actor]||[]).includes(c)})).join("")
     :'<span class="empty">（尚未選骰）</span>';
   document.querySelectorAll(".die.pickable").forEach(el=>el.onclick=()=>{
     selectedDie=selectedDie===el.dataset.die?null:el.dataset.die; render();
@@ -1201,6 +1203,8 @@ function render(){
     actions+='<button data-act="reroll">↻ 重擲本次全部骰子（剩 '+G.players[actor].rerolls+"）</button>";
   if(mine&&G.phase==="passivePick"&&!passiveOpts.dice.length)
     actions+='<button class="primary" data-act="skip">跳過</button>';
+  if(G.phase==="extra"&&mine&&!selectedDie)
+    banner="➕ +1 不是多擲一次：直接點任意一顆骰子（銀盤上、行動玩家已選的都可以），再選填法。同一回合用 +1 選過的骰子不能再選，但可以連續用多個 +1 選不同骰子。";
   if(mine&&G.phase==="extra")
     actions+='<button data-act="passExtra">不用 +1，結束</button>';
   if(mine&&selectedDie&&(G.phase==="activePick"||G.phase==="passivePick"||G.phase==="extra")){
