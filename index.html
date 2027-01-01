@@ -235,7 +235,7 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
 
   <details class="rules">
     <summary>📖 玩法速覽（點開）</summary>
-    <p><b>流程：</b>行動玩家擲 6 顆骰，選 1 顆填入對應顏色區；點數比它小的骰子放到銀盤。剩下的骰子再擲、再選，共選 3 顆（選太大可能提早沒骰可擲）。之後每位其他玩家從銀盤選 1 顆填（可多人選同一顆）。每人都當過行動玩家＝一輪。每輪開始有獎勵：第 1、3 輪重擲一次，第 2 輪 +1 額外骰，第 4 輪黑 X 或黑 6 二選一。</p>
+    <p><b>流程：</b>行動玩家擲 6 顆骰，選 1 顆填入對應顏色區；點數比它小的骰子放到銀盤。剩下的骰子再擲、再選，共選 3 顆（選太大可能提早沒骰可擲）。之後每位其他玩家從銀盤選 1 顆填（可多人選同一顆）。每人都當過行動玩家＝一輪。每輪開始有獎勵：第 1、3 輪重擲一次，第 2 輪 +1 額外骰，第 4 輪每位玩家在自己行動回合擲骰前，先選黑 X（黃／藍／綠打 X）或黑 6（橘／紫填 6）。</p>
     <p><b>黃色：</b>在相同數字格打 X（每數字兩格）；直行全滿得下方星星分（10／14／16／20），橫列與斜線完成有獎勵。</p>
     <p><b>藍色：</b>藍骰＋白骰的總和打 X（不論兩顆骰在哪）；依 X 的數量計分（1、2、4、7、11、16、22、29、37、46、56），連線有獎勵。</p>
     <p><b>綠色：</b>由左到右，骰子點數須達到格子門檻（≥1、≥2…≥6）；依最後一格上方星星計分（最高 66）。</p>
@@ -428,7 +428,7 @@ function newGame(playerConfigs, rng){
     phase:"bonus", afterBonus:"startTurn", pending:[],
     dice:{white:1,yellow:1,blue:1,green:1,orange:1,purple:1},
     pool:[], platter:[], taken:[], rollCount:0,
-    passiveQueue:[], extraQueue:[], extraUsed:{},
+    passiveQueue:[], extraQueue:[], extraUsed:{}, blackDone:{},
     log:[], finished:false, rngSeed: rng?1:0
   };
   logMsg(state,"遊戲開始："+n+" 人，共 "+state.totalRounds+" 輪");
@@ -437,14 +437,25 @@ function newGame(playerConfigs, rng){
 }
 function startRound(state,rng){
   logMsg(state,"—— 第 "+state.round+" 輪 ——");
+  state.blackDone={};
   const b=ROUND_BONUS[state.round];
-  if(b) state.players.forEach((_,i)=>enqueueBonus(state,i,b,"第"+state.round+"輪開始"));
+  /* 第 4 輪黑 X／黑 6 不是全員先做：每位玩家在自己行動回合擲骰前才做（見 startTurn） */
+  if(b&&state.round!==4) state.players.forEach((_,i)=>enqueueBonus(state,i,b,"第"+state.round+"輪開始"));
+  if(state.round===4) logMsg(state,"第 4 輪獎勵：每位玩家在自己擲骰前，先選黑 X 或黑 6");
   state.phase="bonus"; state.afterBonus="startTurn";
   processPending(state,true);
   if(state.phase==="bonus" && !state.pending.length) startTurn(state,rng);
 }
 function rollPool(state,rng){ state.pool.forEach(c=>state.dice[c]=rollDie(rng)); }
 function startTurn(state,rng){
+  if(state.round===4&&!state.blackDone[state.activeIdx]){
+    state.blackDone[state.activeIdx]=true;
+    state.pool=[]; state.platter=[]; state.taken=[]; state.extraUsed={}; state.rollCount=0;
+    enqueueBonus(state,state.activeIdx,{type:"black"},"第4輪擲骰前");
+    state.phase="bonus"; state.afterBonus="startTurn";
+    processPending(state,true);
+    return;
+  }
   state.soloPhase="active";
   state.pool=[...COLORS]; state.platter=[]; state.taken=[]; state.extraUsed={};
   state.rollCount=1; rollPool(state,rng);
@@ -1320,7 +1331,7 @@ function render(){
         banner="🎁 "+bonusLabel(b)+"：點下方計分表上發亮的"+COLOR_ZH[b.color]+"色格子（任選一格）";
       else if(b.type==="black") banner=blackFocus
         ?"🎁 第 4 輪獎勵：點下方發亮的"+COLOR_ZH[blackFocus]+"色格子，或按「改選其他顏色」換一個"
-        :"🎁 第 4 輪獎勵：直接點下方任一顏色區發亮的格子，或按五個按鈕之一，一次完成（不用先選 X 或 6）";
+        :"🎁 第 4 輪獎勵（擲骰前）：直接點下方任一顏色區發亮的格子，或按五個按鈕之一，一次完成，選完就開始擲骰";
       else if(b.type==="blackX") banner="🎁 黑 X：選一個顏色區打 X";
       else if(b.type==="black6") banner="🎁 黑 6：選橘色或紫色填入 6";
       if(b.type==="x"&&(b.color==="yellow"||b.color==="blue")){
