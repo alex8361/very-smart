@@ -1539,15 +1539,17 @@ function renderFinal(){
     winners=tied.filter(i=>Math.max(scores[i].yellow,scores[i].blue,scores[i].green,scores[i].orange,scores[i].purple)===bestArea);
   }
   const solo=G.players.length===1;
-  const soloRank=t=>t>280?"狐狸大師！":t>=260?"你是愛因斯坦嗎？":t>=240?"真是天才啊！":t>=220?"很厲害！":
-    t>=200?"帽子都掉了！":t>=180?"很棒的成績！":t>=160?"還不錯聰明！":t>=140?"不算太差！":"再加油！";
+  const rankOf=t=>t>280?"🦊 狐狸大師":t>=260?"愛因斯坦級":t>=240?"天才級":t>=220?"非常厲害":
+    t>=200?"很厲害":t>=180?"很棒的成績":t>=160?"還不錯聰明":t>=140?"不算太差":
+    t>=120?"繼續努力":"再加油";
+  const soloRank=t=>rankOf(t)+"！";
   box.innerHTML='<div class="card final"><h2>'+(solo?"🏁 單人成績："+scores[0].total+" 分 — "+soloRank(scores[0].total)
       :"🏆 優勝："+winners.map(i=>esc(G.players[i].name)).join("、")+"（"+bestTotal+" 分）")+"</h2>"+
-    "<table><tr><th>玩家</th><th>黃</th><th>藍</th><th>綠</th><th>橘</th><th>紫</th><th>狐狸</th><th>總分</th></tr>"+
+    "<table><tr><th>玩家</th><th>黃</th><th>藍</th><th>綠</th><th>橘</th><th>紫</th><th>狐狸</th><th>總分</th><th>等級</th></tr>"+
     G.players.map((p,i)=>{const s=scores[i];
       return '<tr class="'+(winners.includes(i)&&!solo?"win":"")+'"><td>'+esc(p.name)+"</td><td>"+s.yellow+"</td><td>"+s.blue+
         "</td><td>"+s.green+"</td><td>"+s.orange+"</td><td>"+s.purple+"</td><td>"+p.foxes+"×"+s.min+"="+s.foxPts+
-        "</td><td><b>"+s.total+"</b></td></tr>";}).join("")+
+        "</td><td><b>"+s.total+"</b></td><td>"+rankOf(s.total)+"</td></tr>";}).join("")+
     '</table><div class="row" style="margin-top:12px"><button class="primary" onclick="location.href=location.pathname">再來一局</button></div></div>';
 }
 }
