@@ -117,6 +117,28 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
 .animrow{display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 12px;font-size:14px;color:#c6cbd8}
 .animrow label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .animrow input{width:17px;height:17px;accent-color:var(--accent)}
+.phasechip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:800;
+  margin-right:8px;vertical-align:2px;color:#14161c}
+.phasechip.active{background:#ffd34d}.phasechip.passive{background:#6ec1ff}
+.phasechip.extra{background:#7be495}.phasechip.bonus{background:#ff9de2}.phasechip.done{background:#c9cedb}
+.dicezone{transition:border-color .35s,box-shadow .35s}
+.dicezone.phase-active{border-color:#ffd34d88;box-shadow:0 0 0 2px #ffd34d33}
+.dicezone.phase-passive{border-color:#6ec1ff88;box-shadow:0 0 0 2px #6ec1ff33}
+.dicezone.phase-extra{border-color:#7be49588;box-shadow:0 0 0 2px #7be49533}
+.dicezone.phase-bonus{border-color:#ff9de288;box-shadow:0 0 0 2px #ff9de233}
+#phaseFlash{position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:60;pointer-events:none;
+  padding:12px 26px;border-radius:16px;font-size:22px;font-weight:900;color:#14161c;text-align:center;
+  box-shadow:0 10px 34px #000a;opacity:0;max-width:92vw}
+#phaseFlash.show{animation:phaseFlash 1.15s ease forwards}
+#phaseFlash.active{background:#ffd34d}#phaseFlash.passive{background:#6ec1ff}
+#phaseFlash.extra{background:#7be495}#phaseFlash.bonus{background:#ff9de2}
+#phaseFlash.round{background:#fff}#phaseFlash.done{background:#c9cedb}
+@keyframes phaseFlash{0%{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.92)}
+  18%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+  78%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-10px) scale(.97)}}
+@keyframes sheetFlip{0%{transform:perspective(900px) rotateY(14deg);opacity:.35}
+  100%{transform:perspective(900px) rotateY(0);opacity:1}}
+.sheet.flip{animation:sheetFlip .45s ease}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000d;border:1px solid var(--accent);
   padding:11px 18px;border-radius:12px;z-index:50;max-width:92vw;text-align:center}
 </style>
@@ -192,6 +214,7 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
     </div>
     <div class="players" id="players"></div>
     <div id="banner"></div>
+    <div id="phaseFlash"></div>
     <div class="layout">
       <div class="card dicezone" style="margin:0">
         <h3 id="poolTitle">🎲 本次擲骰</h3>
@@ -878,6 +901,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let G=null, mode="local", mySeat=null, viewIdx=0, manualView=false, lastActor=null;
 let selectedDie=null, botTimer=null, blackFocus=null;
+let lastPhaseKey=null, lastRoundSeen=null, lastViewSeen=null;
 function animPref(key){ try{ return localStorage.getItem(key)!=="0"; }catch(e){ return true; } }
 function saveAnimPref(key,v){ try{ localStorage.setItem(key,v?"1":"0"); }catch(e){} }
 let animSelf=animPref("vs-anim-self");
@@ -889,6 +913,43 @@ function initAnimToggles(){
   a.checked=animSelf; b.checked=animBot;
   a.onchange=()=>{animSelf=a.checked;saveAnimPref("vs-anim-self",animSelf);};
   b.onchange=()=>{animBot=b.checked;saveAnimPref("vs-anim-bot",animBot);};
+}
+function maybePhaseFlash(){
+  if(!G) return;
+  const actor=currentActor(G);
+  const key=[G.round,G.activeIdx,actor,G.phase,G.rollCount,G.finished].join("|");
+  const dz=document.querySelector(".dicezone");
+  if(dz) dz.className="card dicezone phase-"+(G.finished?"done":G.phase==="activePick"?"active":
+    G.phase==="passivePick"?"passive":G.phase==="extra"?"extra":"bonus");
+  const sheet=document.querySelector("#sheet");
+  if(sheet&&lastViewSeen!==null&&viewIdx!==lastViewSeen){
+    sheet.classList.remove("flip"); void sheet.offsetWidth; sheet.classList.add("flip");
+  }
+  lastViewSeen=viewIdx;
+  if(key===lastPhaseKey) return;
+  const roundChanged=lastRoundSeen!==null&&G.round!==lastRoundSeen;
+  const first=lastPhaseKey===null;
+  lastPhaseKey=key; lastRoundSeen=G.round;
+  const roller=actor!==null?G.players[actor]:null;
+  const enabled=!roller||roller.type==="bot"?animBot:animSelf;
+  if(!enabled) return;
+  const mine=canControl(actor);
+  const name=roller?roller.name:"";
+  let text="",cls="round";
+  if(G.finished){ text="🏁 遊戲結束"; cls="done"; }
+  else if(first||roundChanged){ text="🔔 第 "+G.round+" 輪開始"; cls="round"; }
+  else if(G.phase==="activePick"){ cls="active";
+    text="🎲 "+(mine?"換你擲骰":name+" 擲骰")+" · 第 "+G.rollCount+"／3 次"; }
+  else if(G.phase==="passivePick"){ cls="passive";
+    text="🍽️ 其他玩家選骰 · "+(mine?"換你選":name); }
+  else if(G.phase==="extra"){ cls="extra";
+    text="➕ +1 階段 · "+(mine?"換你用 +1":name); }
+  else if(G.phase==="bonus"){ cls="bonus";
+    text="🎁 獎勵處理 · "+(mine?"換你選":name); }
+  const el=document.querySelector("#phaseFlash");
+  if(!el||!text) return;
+  el.textContent=text; el.className=cls;
+  void el.offsetWidth; el.classList.add("show");
 }
 function maybeAnimateDice(){
   if(!G||G.finished) return;
@@ -1158,11 +1219,23 @@ function scheduleBot(){
     scheduleBot();
   },G.phase==="activePick"?(animBot?1350:450):600);
 }
+function phaseChip(){
+  if(!G) return "";
+  if(G.finished) return '<span class="phasechip done">🏁 結束</span>';
+  if(G.phase==="activePick"){
+    const dots="●".repeat(G.rollCount)+"○".repeat(3-G.rollCount);
+    return '<span class="phasechip active">🎲 擲骰 '+G.rollCount+'／3 '+dots+'</span>';
+  }
+  if(G.phase==="passivePick") return '<span class="phasechip passive">🍽️ 其他玩家選骰</span>';
+  if(G.phase==="extra") return '<span class="phasechip extra">➕ +1 階段</span>';
+  if(G.phase==="bonus") return '<span class="phasechip bonus">🎁 獎勵</span>';
+  return "";
+}
 function phaseInstruction(){
   if(!G) return "";
-  if(G.finished) return "🏁 遊戲結束";
+  if(G.finished) return phaseChip()+"🏁 遊戲結束";
   const actor=currentActor(G), name=actor!==null?G.players[actor].name:"";
-  const head="第 "+G.round+"／"+G.totalRounds+" 輪 · ";
+  const head=phaseChip()+"第 "+G.round+"／"+G.totalRounds+" 輪 · ";
   if(G.phase==="bonus"){
     const b=G.pending[0].bonus;
     return head+'<span class="who">'+esc(name)+'</span> 處理獎勵：'+bonusLabel(b);
@@ -1329,6 +1402,7 @@ function render(){
   $("#log").innerHTML=G.log.slice(-40).map(m=>"<div>"+m+"</div>").join("");
   $("#log").scrollTop=$("#log").scrollHeight;
   renderFinal();
+  maybePhaseFlash();
   maybeAnimateDice();
 }
 function legalCellKeys(actor,mine){
