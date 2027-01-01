@@ -111,6 +111,12 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
 .final th,.final td{padding:7px 8px;border-bottom:1px solid #333a4a;text-align:center}
 .final th:first-child,.final td:first-child{text-align:left}
 .final tr.win td{color:var(--accent);font-weight:800}
+@keyframes diceShake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1px,-3px) rotate(-4deg)}
+  50%{transform:translate(-1px,1px) rotate(3deg)}75%{transform:translate(2px,-2px) rotate(-2deg)}100%{transform:translate(0,0) rotate(0)}}
+.die.rolling{animation:diceShake .13s linear infinite;pointer-events:none}
+.animrow{display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 12px;font-size:14px;color:#c6cbd8}
+.animrow label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.animrow input{width:17px;height:17px;accent-color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000d;border:1px solid var(--accent);
   padding:11px 18px;border-radius:12px;z-index:50;max-width:92vw;text-align:center}
 </style>
@@ -119,6 +125,10 @@ details.rules summary{cursor:pointer;font-weight:800;font-size:16px}
 <div class="wrap">
   <h1><span class="fox">🦊</span> VerySmart</h1>
   <p class="sub">1–4 人 · 真人（本機／線上）與電腦玩家可自由混搭</p>
+  <div class="animrow">
+    <label><input type="checkbox" id="animSelf"> 🎲 我的擲骰動畫</label>
+    <label><input type="checkbox" id="animBot"> 🤖 電腦擲骰動畫</label>
+  </div>
 
   <!-- LOBBY -->
   <div id="lobby">
@@ -844,6 +854,37 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let G=null, mode="local", mySeat=null, viewIdx=0, manualView=false, lastActor=null;
 let selectedDie=null, botTimer=null;
+let animSelf=typeof localStorage==="undefined"||localStorage.getItem("vs-anim-self")!=="0";
+let animBot=typeof localStorage==="undefined"||localStorage.getItem("vs-anim-bot")!=="0";
+let lastRollKey=null, diceAnimTimer=null;
+function initAnimToggles(){
+  const a=document.querySelector("#animSelf"),b=document.querySelector("#animBot");
+  if(!a||!b) return;
+  a.checked=animSelf; b.checked=animBot;
+  a.onchange=()=>{animSelf=a.checked;localStorage.setItem("vs-anim-self",animSelf?"1":"0");};
+  b.onchange=()=>{animBot=b.checked;localStorage.setItem("vs-anim-bot",animBot?"1":"0");};
+}
+function maybeAnimateDice(){
+  if(!G||G.finished) return;
+  const key=[G.round,G.activeIdx,G.rollCount,COLORS.map(c=>G.dice[c]).join("")].join("|");
+  if(key===lastRollKey) return;
+  const first=lastRollKey===null;
+  lastRollKey=key;
+  if(G.phase!=="activePick"&&G.phase!=="passivePick") return;
+  const roller=G.players[G.activeIdx];
+  const enabled=roller&&roller.type==="bot"?animBot:animSelf;
+  if(!enabled) return;
+  const sel=G.phase==="activePick"?"#pool .die":"#pool .die,#platter .die,#taken .die";
+  const targets=[...document.querySelectorAll(sel)];
+  if(!targets.length) return;
+  clearInterval(diceAnimTimer);
+  targets.forEach(el=>el.classList.add("rolling"));
+  const t0=Date.now();
+  diceAnimTimer=setInterval(()=>{
+    targets.forEach(el=>{ if(el.firstChild) el.firstChild.nodeValue=1+Math.floor(Math.random()*6); });
+    if(Date.now()-t0>=620){ clearInterval(diceAnimTimer); diceAnimTimer=null; render(); }
+  },70);
+}
 let peer=null, hostConns={}, guestConn=null, roomCode=null, lobbySeats=null, gameStarted=false;
 const PEER_OPTS={config:{iceServers:[
   {urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},
@@ -1089,7 +1130,7 @@ function scheduleBot(){
     selectedDie=null; render();
     if(mode==="host") broadcastState();
     scheduleBot();
-  },750);
+  },G.phase==="activePick"?(animBot?1350:450):600);
 }
 function phaseInstruction(){
   if(!G) return "";
@@ -1245,6 +1286,7 @@ function render(){
   $("#log").innerHTML=G.log.slice(-40).map(m=>"<div>"+m+"</div>").join("");
   $("#log").scrollTop=$("#log").scrollHeight;
   renderFinal();
+  maybeAnimateDice();
 }
 function legalCellKeys(actor,mine){
   /* 目前可點的計分表格子 key 集合：area:r:c / area:sum / area:next */
@@ -1369,6 +1411,7 @@ function renderFinal(){
     '</table><div class="row" style="margin-top:12px"><button class="primary" onclick="location.href=location.pathname">再來一局</button></div></div>';
 }
 }
+if(typeof document!=="undefined") initAnimToggles();
 </script>
 <script>
 if("serviceWorker" in navigator&&location.protocol==="https:")
