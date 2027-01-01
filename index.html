@@ -276,8 +276,8 @@ function areaScores(sheet, foxes){
   let yellow=0;
   for(let c=0;c<4;c++) if(sheet.yellow.every(row=>row[c])) yellow+=YELLOW_COL_SCORE[c];
   const blueCount = Object.keys(sheet.blue).length;
-  const blue = BLUE_SCALE[blueCount]||56;
-  const green = GREEN_SCALE[sheet.green]||66;
+  const blue = BLUE_SCALE[Math.min(blueCount,11)];
+  const green = GREEN_SCALE[Math.min(sheet.green,11)];
   const orange = sheet.orange.reduce((a,b)=>a+b,0);
   const purple = sheet.purple.reduce((a,b)=>a+b,0);
   const areas = {yellow,blue,green,orange,purple};
