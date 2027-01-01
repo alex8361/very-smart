@@ -1,6 +1,6 @@
 // VerySmart offline cache: after the first online visit, the game
 // (local humans + computer players) works fully offline.
-const CACHE = "verysmart-v6";
+const CACHE = "verysmart-v7";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -13,6 +13,18 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // PeerJS CDN etc.: network only
+  const isPage = e.request.mode === "navigate" ||
+    url.pathname.endsWith("/") || url.pathname.endsWith("index.html");
+  if (isPage) {
+    // Network-first for the game page so rule fixes apply immediately online;
+    // cache is only the offline fallback.
+    e.respondWith(fetch(e.request).then(res => {
+      if (res.ok) { const copy = res.clone();
+        caches.open(CACHE).then(c => c.put("index.html", copy)); }
+      return res;
+    }).catch(() => caches.match("index.html", {ignoreSearch: true})));
+    return;
+  }
   e.respondWith(
     caches.match(e.request, {ignoreSearch: true}).then(hit => {
       const net = fetch(e.request).then(res => {
@@ -20,7 +32,7 @@ self.addEventListener("fetch", e => {
           caches.open(CACHE).then(c => c.put(e.request, copy)); }
         return res;
       }).catch(() => hit);
-      return hit || net; // stale-while-revalidate: instant + auto-update online
+      return hit || net;
     })
   );
 });
