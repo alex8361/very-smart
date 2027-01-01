@@ -1030,14 +1030,22 @@ function buildCountBtns(containerId,current,onPick){
 let localCount=2, onlineCount=2;
 function refreshLocal(){
   buildCountBtns("#localCount",localCount,n=>{localCount=n;refreshLocal();});
+  const prev=[...document.querySelectorAll("#localSeats .seatrow")].map(row=>({
+    name:row.querySelector("input").value,
+    type:row.querySelector("select").value}));
   const defaults=[{name:"你",type:"human"}];
   for(let i=1;i<localCount;i++) defaults.push({name:BOT_NAMES[i-1],type:"bot-normal"});
+  for(let i=0;i<Math.min(prev.length,localCount);i++) defaults[i]=prev[i];
   buildSeatRows("#localSeats",localCount,false,defaults);
 }
 function refreshOnline(){
   buildCountBtns("#onlineCount",onlineCount,n=>{onlineCount=n;refreshOnline();});
+  const prev=[...document.querySelectorAll("#onlineSeats .seatrow")].map(row=>({
+    name:row.querySelector("input").value,
+    type:row.querySelector("select").value}));
   const defaults=[{name:"房主（你）",type:"human"}];
   for(let i=1;i<onlineCount;i++) defaults.push({name:"線上玩家"+(i+1),type:"online"});
+  for(let i=0;i<Math.min(prev.length,onlineCount);i++) defaults[i]=prev[i];
   buildSeatRows("#onlineSeats",onlineCount,true,defaults);
 }
 refreshLocal(); refreshOnline();
