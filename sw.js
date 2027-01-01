@@ -1,6 +1,6 @@
 // VerySmart offline cache: after the first online visit, the game
 // (local humans + computer players) works fully offline.
-const CACHE = "verysmart-v10";
+const CACHE = "verysmart-v11";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

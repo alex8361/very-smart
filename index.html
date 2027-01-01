@@ -910,7 +910,7 @@ if(typeof module!=="undefined"&&module.exports){
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let G=null, mode="local", mySeat=null, viewIdx=0, manualView=false, lastActor=null;
+let G=null, mode="local", mySeat=null, viewIdx=0, manualView=false, lastActor=null, actorChangedAt=0;
 let selectedDie=null, botTimer=null, blackFocus=null;
 let lastPhaseKey=null, lastRoundSeen=null, lastViewSeen=null, cellChoice=null;
 function animPref(key){ try{ return localStorage.getItem(key)!=="0"; }catch(e){ return true; } }
@@ -1208,6 +1208,8 @@ function canControl(actor){
 function dispatch(action){
   const actor=currentActor(G);
   if(!canControl(actor)) return;
+  /* 換人後短暫鎖定，避免上一位玩家的連點誤觸下一位的格子 */
+  if(mode==="local"&&Date.now()-actorChangedAt<700) return;
   if(mode==="guest"){
     if(guestConn&&guestConn.open) guestConn.send({kind:"action",action});
     selectedDie=null;
@@ -1290,7 +1292,7 @@ function dieHtml(color,opts){
 function render(){
   if(!G) return;
   const actor=currentActor(G);
-  if(actor!==lastActor){ manualView=false; lastActor=actor; }
+  if(actor!==lastActor){ manualView=false; lastActor=actor; actorChangedAt=Date.now(); }
   if(!manualView){
     if(mode==="guest") viewIdx=mySeat!==null?mySeat:0;
     else if(actor!==null&&G.players[actor].type==="human") viewIdx=actor;
