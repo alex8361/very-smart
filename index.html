@@ -1027,14 +1027,14 @@ function buildCountBtns(containerId,current,onPick){
     b.onclick=()=>onPick(n); box.appendChild(b);
   });
 }
-let localCount=2, onlineCount=2;
+let localCount=3, onlineCount=2;
 function refreshLocal(){
   buildCountBtns("#localCount",localCount,n=>{localCount=n;refreshLocal();});
   const prev=[...document.querySelectorAll("#localSeats .seatrow")].map(row=>({
     name:row.querySelector("input").value,
     type:row.querySelector("select").value}));
-  const defaults=[{name:"你",type:"human"}];
-  for(let i=1;i<localCount;i++) defaults.push({name:BOT_NAMES[i-1],type:"bot-normal"});
+  const defaults=[{name:"Alex",type:"human"},{name:"Messi",type:"human"}];
+  for(let i=2;i<localCount;i++) defaults.push({name:BOT_NAMES[i-1],type:"bot-normal"});
   for(let i=0;i<Math.min(prev.length,localCount);i++) defaults[i]=prev[i];
   buildSeatRows("#localSeats",localCount,false,defaults);
 }
