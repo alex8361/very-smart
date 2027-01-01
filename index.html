@@ -912,7 +912,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let G=null, mode="local", mySeat=null, viewIdx=0, manualView=false, lastActor=null;
 let selectedDie=null, botTimer=null, blackFocus=null;
-let lastPhaseKey=null, lastRoundSeen=null, lastViewSeen=null;
+let lastPhaseKey=null, lastRoundSeen=null, lastViewSeen=null, cellChoice=null;
 function animPref(key){ try{ return localStorage.getItem(key)!=="0"; }catch(e){ return true; } }
 function saveAnimPref(key,v){ try{ localStorage.setItem(key,v?"1":"0"); }catch(e){} }
 let animSelf=animPref("vs-anim-self");
@@ -1207,7 +1207,7 @@ function dispatch(action){
   }
   const r=applyAction(G,actor,action);
   if(!r.ok){ toast(r.error); return; }
-  selectedDie=null; blackFocus=null;
+  selectedDie=null; blackFocus=null; cellChoice=null;
   render();
   if(mode==="host") broadcastState();
   scheduleBot();
@@ -1320,7 +1320,7 @@ function render(){
       dim:inExtra&&(G.extraUsed[actor]||[]).includes(c)})).join("")
     :'<span class="empty">（尚未選骰）</span>';
   document.querySelectorAll(".die.pickable").forEach(el=>el.onclick=()=>{
-    selectedDie=selectedDie===el.dataset.die?null:el.dataset.die; render();
+    selectedDie=selectedDie===el.dataset.die?null:el.dataset.die; cellChoice=null; render();
   });
   /* 橫幅與按鈕 */
   let banner="",actions="",placeBtns="";
@@ -1381,6 +1381,12 @@ function render(){
     }
     var currentLegal=legal;
   }
+  if(mine&&cellChoice&&cellChoice.length>1){
+    placeBtns='<span class="hint" style="width:100%">這格可以用不同骰子填，選一顆：</span>'+
+      cellChoice.map((o,i)=>'<button data-cellchoice="'+i+'">用'+COLOR_ZH[o.die]+"骰 "+G.dice[o.die]+
+        " 填 "+o.placement.label+"</button>").join("")+
+      '<button data-act="cellchoice-cancel">取消</button>';
+  }
   $("#banner").innerHTML=banner?'<div class="banner">'+banner+"</div>":"";
   $("#actions").innerHTML=actions;
   $("#placeBtns").innerHTML=placeBtns;
@@ -1390,6 +1396,7 @@ function render(){
     else if(a==="skip") dispatch({type:"skipPassive"});
     else if(a==="passExtra") dispatch({type:"passExtra"});
     else if(a==="black-back"){ blackFocus=null; render(); }
+    else if(a==="cellchoice-cancel"){ cellChoice=null; render(); }
     else if(a==="takeNoMark") dispatch({type:"pick",die:selectedDie,placement:null});
   });
   document.querySelectorAll("[data-bonuscell]").forEach(el=>el.onclick=()=>
@@ -1403,6 +1410,12 @@ function render(){
   });
   document.querySelectorAll("[data-blackcell]").forEach(el=>el.onclick=()=>
     dispatch({type:"blackPick",area:blackFocus,placement:blackCells[+el.dataset.blackcell]}));
+  document.querySelectorAll("[data-cellchoice]").forEach(el=>el.onclick=()=>{
+    const o=cellChoice[+el.dataset.cellchoice]; cellChoice=null;
+    if(G.phase==="activePick") dispatch({type:"pick",die:o.die,placement:o.placement});
+    else if(G.phase==="passivePick") dispatch({type:"passivePick",die:o.die,placement:o.placement});
+    else if(G.phase==="extra") dispatch({type:"usePlus",die:o.die,placement:o.placement});
+  });
   document.querySelectorAll("[data-place]").forEach(el=>el.onclick=()=>{
     const p=currentLegal[+el.dataset.place];
     if(G.phase==="activePick") dispatch({type:"pick",die:selectedDie,placement:p});
@@ -1417,31 +1430,40 @@ function render(){
   maybeAnimateDice();
 }
 function legalCellKeys(actor,mine){
-  /* 目前可點的計分表格子 key 集合：area:r:c / area:sum / area:next */
+  /* 目前可點的計分表格子：key -> {placement, options:[{die,placement}]}
+     沒先選骰子時，所有候選骰的可填格都亮起，可直接點格子。 */
   const keys=new Map();
   if(!mine||actor===null||viewIdx!==actor) return keys;
-  let placements=[];
-  if(selectedDie&&(G.phase==="activePick"||G.phase==="passivePick"||G.phase==="extra"))
-    placements=legalPlacements(G.players[actor].sheet,selectedDie,G.dice);
+  const add=(die,p)=>{
+    const key=p.area==="yellow"?"yellow:"+p.r+":"+p.c:p.area==="blue"?"blue:"+p.sum:p.area+":next";
+    if(!keys.has(key)) keys.set(key,{placement:p,options:[]});
+    const entry=keys.get(key);
+    if(die&&!entry.options.some(o=>o.die===die)) entry.options.push({die,placement:p});
+  };
+  if(G.phase==="activePick"||G.phase==="passivePick"||G.phase==="extra"){
+    let candidates;
+    if(selectedDie) candidates=[selectedDie];
+    else if(G.phase==="activePick") candidates=G.pool;
+    else if(G.phase==="passivePick") candidates=passiveDiceOptions(G,actor).dice;
+    else candidates=COLORS.filter(c=>!(G.extraUsed[actor]||[]).includes(c));
+    candidates.forEach(die=>
+      legalPlacements(G.players[actor].sheet,die,G.dice).forEach(p=>add(die,p)));
+  }
   else if(G.phase==="bonus"&&G.pending.length){
     const b=G.pending[0].bonus;
     if(b.type==="x"&&(b.color==="yellow"||b.color==="blue"))
-      placements=bonusCells(G.players[actor].sheet,b.color);
+      bonusCells(G.players[actor].sheet,b.color).forEach(p=>add(null,p));
     else if(b.type==="black"){
       const sh=G.players[actor].sheet;
       const areas=blackFocus?[blackFocus]:["yellow","blue","green","orange","purple"];
       areas.forEach(a=>{
-        if(a==="yellow"||a==="blue") placements.push(...bonusCells(sh,a));
-        else if(a==="green"&&sh.green<11) placements.push({area:"green",value:0,label:"綠色 X"});
+        if(a==="yellow"||a==="blue") bonusCells(sh,a).forEach(p=>add(null,p));
+        else if(a==="green"&&sh.green<11) add(null,{area:"green",value:0,label:"綠色 X"});
         else if((a==="orange"||a==="purple")&&sh[a].length<11)
-          placements.push({area:a,value:6,label:COLOR_ZH[a]+"色填 6"});
+          add(null,{area:a,value:6,label:COLOR_ZH[a]+"色填 6"});
       });
     }
   }
-  placements.forEach(p=>{
-    const key=p.area==="yellow"?"yellow:"+p.r+":"+p.c:p.area==="blue"?"blue:"+p.sum:p.area+":next";
-    if(!keys.has(key)) keys.set(key,p);
-  });
   return keys;
 }
 function renderSheet(pi,actor,mine){
@@ -1517,14 +1539,21 @@ function renderSheet(pi,actor,mine){
     '<div class="area orange"><div class="ahead"><span class="aname">🟧 橘色 →</span><span class="ascore">'+sc.orange+' 分</span></div><div class="cells line">'+lineCells("orange")+"</div></div>"+
     '<div class="area purple"><div class="ahead"><span class="aname">🟪 紫色 →（須遞增，6 之後重置）</span><span class="ascore">'+sc.purple+' 分</span></div><div class="cells line">'+lineCells("purple")+"</div></div>";
   document.querySelectorAll("[data-cell]").forEach(el=>el.onclick=()=>{
-    const placement=legal.get(el.dataset.cell);
-    if(!placement) return;
+    const entry=legal.get(el.dataset.cell);
+    if(!entry) return;
+    const placement=entry.placement;
     if(G.phase==="bonus"&&G.pending.length&&G.pending[0].bonus.type==="black")
       dispatch({type:"blackPick",area:placement.area,placement});
     else if(G.phase==="bonus") dispatch({type:"bonusCell",placement});
-    else if(G.phase==="activePick") dispatch({type:"pick",die:selectedDie,placement});
-    else if(G.phase==="passivePick") dispatch({type:"passivePick",die:selectedDie,placement});
-    else if(G.phase==="extra") dispatch({type:"usePlus",die:selectedDie,placement});
+    else{
+      const opts=entry.options;
+      if(opts.length===1){
+        const o=opts[0];
+        if(G.phase==="activePick") dispatch({type:"pick",die:o.die,placement:o.placement});
+        else if(G.phase==="passivePick") dispatch({type:"passivePick",die:o.die,placement:o.placement});
+        else if(G.phase==="extra") dispatch({type:"usePlus",die:o.die,placement:o.placement});
+      }else if(opts.length>1){ cellChoice=opts; render(); }
+    }
   });
 }
 function renderFinal(){
